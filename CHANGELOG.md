@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Quick command *Refresh the group policies of the logged-on users (gpupdate /target:user)*: as
+  SYSTEM, `gpupdate /force` only refreshes the computer policies, so the user policies (mapped
+  drives and printers, for example) of the logged-on users were not applied again. The worker now
+  runs `gpupdate /target:user /force` as each user that has a desktop session, in that session, by a
+  one-time task with an interactive principal (no password, nothing elevated); the tasks run
+  together, are removed afterwards, and each user gets one line in the output. No user logged on:
+  success, nothing to do.
+- Quick command *Clear the print queue*: stops the spooler, deletes the waiting jobs of the default
+  spool folder, starts the spooler again (even if the deletion fails). A damaged job could block the
+  queue again after a simple restart of the spooler. Asks for a confirmation.
+- A quick command step can be a program in a subfolder of System32 (Windows PowerShell), and can have
+  a readable text shown instead of its arguments in the output and the confirmation.
+
+### Changed
+
+- *Flush the DNS cache* also runs `ipconfig /registerdns`: the computer registers its addresses in
+  DNS again. No release / renew, which would cut the connection of the worker.
+- *Refresh the group policies* is now *Refresh the computer group policies (gpupdate /force)*: the
+  label says what it refreshes when run as SYSTEM.
+
 ## [1.0.43] - 2026-11-26
 
 ### Fixed
