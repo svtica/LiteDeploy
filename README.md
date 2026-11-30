@@ -222,13 +222,19 @@ Actions of the grid (checked computers, else the selected ones):
   PsExec only accepts a password on its command line (readable by the same user and by local
   administrators), as for the standalone deployments.
 - **Quick commands**, fixed (no free text), run as SYSTEM by the worker, output in a window that
-  can be copied: refresh the group policies (`gpupdate /force`), flush the DNS cache, restart the print spooler, restart the
+  can be copied: refresh the computer group policies (`gpupdate /force`; as SYSTEM, the computer
+  policies only), refresh the group policies of the logged-on users (`gpupdate /target:user /force`
+  run as each user that has a desktop session, in that session, by a one-time task with an
+  interactive principal: mapped drives and printers), flush the DNS cache and register the computer
+  in DNS again (`ipconfig /flushdns`, `/registerdns`; no release / renew, which would cut the
+  connection), restart the print spooler, clear the print queue (spooler stopped, waiting jobs
+  deleted, spooler started again even if the deletion fails), restart the
   computer in 5 minutes (users are warned), cancel a planned restart, start the TeamViewer
   service (startup type set to automatic first; already running: success; not installed: the
   command fails and says so), allow or deny remote desktop connections (`fDenyTSConnections` and
   the *Remote Desktop* firewall rules; Network Level Authentication is left as it is) and disable
   sleep and hibernation on AC power (`powercfg`, active power plan; battery settings unchanged).
-  Restarting the spooler or the computer, starting TeamViewer, changing remote desktop, or any
+  Restarting the spooler or the computer, clearing the print queue, starting TeamViewer, changing remote desktop, or any
   command on several computers, asks first. *Ask the users to restart...*, at
   the end of the list, opens *Send a message...* with the restart request ready.
 - **Send a message...** to the users logged on to the computers (replaces a `msg *` script): up to

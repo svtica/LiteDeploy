@@ -4,9 +4,10 @@
 // Author:  LiteDeploy contributors
 // Date:    2026-11-18
 // Purpose: The quick commands of the computer actions: a fixed table of
-//          non-interactive Windows commands (group policy refresh, DNS cache,
-//          print spooler, TeamViewer service, remote desktop, sleep and
-//          hibernation, restart) run as SYSTEM by the worker
+//          non-interactive Windows commands (group policy refresh of the
+//          computer and of the logged-on users, DNS cache, print spooler and
+//          queue, TeamViewer service, remote desktop, sleep and hibernation,
+//          restart) run as SYSTEM by the worker
 //          ("LiteDeploy.Worker.exe quick <id>"). Only the identifier travels to
 //          the computer: no free text is ever run. Compiled into both programs
 //          (and the tests).
@@ -14,14 +15,31 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text;
 
 namespace LiteDeploy
 {
     /// <summary>One program run by a quick command (in %windir%\System32).</summary>
     internal sealed class QuickCommandStep
     {
+        /// <summary>A program of System32: its file name, or a path relative to System32 (WindowsPowerShell\v1.0\powershell.exe).</summary>
         public string FileName;
         public string Arguments;
+        /// <summary>
+        /// What the console and the confirmation show instead of the file name and arguments, when these are
+        /// not readable (a fixed PowerShell script passed as -EncodedCommand). Null: the file name and arguments.
+        /// </summary>
+        public string Display;
+
+        /// <summary>The step as typed in a console ("gpupdate.exe /force"), or its Display text when it has one.</summary>
+        public string Text
+        {
+            get
+            {
+                if (!string.IsNullOrEmpty(Display)) return Display;
+                return FileName + (string.IsNullOrEmpty(Arguments) ? "" : " " + Arguments);
+            }
+        }
         /// <summary>A failure of this step does not stop the next ones (net stop of a stopped service).</summary>
         public bool IgnoreFailure;
         /// <summary>Exit codes other than 0 that mean success for this step (sc start of a running service: 1056).</summary>
@@ -46,7 +64,7 @@ namespace LiteDeploy
         /// <summary>The steps as typed in a console ("gpupdate.exe /force"), for the output window.</summary>
         public string CommandText
         {
-            get { return string.Join(" & ", Steps.Select(s => s.FileName + (string.IsNullOrEmpty(s.Arguments) ? "" : " " + s.Arguments))); }
+            get { return string.Join(" & ", Steps.Select(s => s.Text)); }
         }
     }
 
@@ -72,8 +90,72 @@ namespace LiteDeploy
         public const int RestartDelaySeconds = 300;
 
         public const string GroupPolicy = "gpupdate";
+        public const string GroupPolicyUsers = "gpupdate-users";
         public const string FlushDns = "flushdns";
         public const string RestartSpooler = "restart-spooler";
+        public const string ClearPrintQueue = "clear-print-queue";
+
+        /// <summary>Windows PowerShell, by its path relative to System32.</summary>
+        const string PowerShell = @"WindowsPowerShell\v1.0\powershell.exe";
+
+        /// <summary>Folder of the print jobs waiting in the spooler (the default spool folder).</summary>
+        const string SpoolFolder = @"%SystemRoot%\System32\spool\PRINTERS";
+
+        /// <summary>Seconds the user policy refresh waits for the sessions (below the 4 minutes of a step).</summary>
+        public const int UserPolicyTimeoutSeconds = 180;
+
+        /// <summary>
+        /// The user policy refresh, run as SYSTEM: gpupdate /target:user /force run as each user that has a desktop
+        /// session (owner of explorer.exe), in that session, by a one-time task with an interactive principal (no
+        /// password, nothing elevated), as the OracleJava module relaunches programs. All the tasks start, then wait
+        /// together; each one is removed. "echo n" answers no if gpupdate asks to log off. ASCII only, single quotes:
+        /// passed as -EncodedCommand.
+        /// </summary>
+        public static readonly string UserPolicyScript = string.Join("\n", new[]
+        {
+            "$ErrorActionPreference = 'Stop'",
+            "$failed = 0",
+            "$users = @(Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'explorer.exe' } | ForEach-Object {",
+            "    $o = Invoke-CimMethod -InputObject $_ -MethodName GetOwner",
+            "    if ($o.User) { if ($o.Domain) { $o.Domain + '\\' + $o.User } else { $o.User } }",
+            "} | Sort-Object -Unique)",
+            "if ($users.Count -eq 0) { 'No user logged on: no user policy to refresh.'; exit 0 }",
+            "$tasks = @()",
+            "$n = 0",
+            "foreach ($u in $users) {",
+            "    $n++",
+            "    $name = 'LiteDeploy-UserPolicy-{0}-{1}' -f $PID, $n",
+            "    try {",
+            "        $action = New-ScheduledTaskAction -Execute (Join-Path $env:SystemRoot 'System32\\cmd.exe') -Argument '/c echo n| gpupdate.exe /target:user /force'",
+            "        $principal = New-ScheduledTaskPrincipal -UserId $u -LogonType Interactive -RunLevel Limited",
+            "        $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Seconds " + UserPolicyTimeoutSeconds + ")",
+            "        Register-ScheduledTask -TaskName $name -Action $action -Principal $principal -Settings $settings -Force | Out-Null",
+            "        Start-ScheduledTask -TaskName $name",
+            "        $tasks += [pscustomobject]@{ User = $u; Name = $name }",
+            "    }",
+            "    catch {",
+            "        '{0}: not started ({1})' -f $u, $_.Exception.Message",
+            "        Unregister-ScheduledTask -TaskName $name -Confirm:$false -ErrorAction SilentlyContinue",
+            "        $failed++",
+            "    }",
+            "}",
+            "# 267009: still running; 267011: not started yet",
+            "$deadline = (Get-Date).AddSeconds(" + UserPolicyTimeoutSeconds + ")",
+            "$pending = @($tasks)",
+            "while ($pending.Count -gt 0 -and (Get-Date) -lt $deadline) {",
+            "    Start-Sleep -Seconds 2",
+            "    $pending = @($pending | Where-Object { (Get-ScheduledTaskInfo -TaskName $_.Name).LastTaskResult -in 267009, 267011 })",
+            "}",
+            "foreach ($t in $tasks) {",
+            "    $r = (Get-ScheduledTaskInfo -TaskName $t.Name -ErrorAction SilentlyContinue).LastTaskResult",
+            "    if ($r -eq 0) { '{0}: user policies refreshed' -f $t.User }",
+            "    elseif ($r -in 267009, 267011) { '{0}: no answer within {1} seconds' -f $t.User, " + UserPolicyTimeoutSeconds + "; $failed++; Stop-ScheduledTask -TaskName $t.Name -ErrorAction SilentlyContinue }",
+            "    else { '{0}: gpupdate exit code {1}' -f $t.User, $r; $failed++ }",
+            "    Unregister-ScheduledTask -TaskName $t.Name -Confirm:$false -ErrorAction SilentlyContinue",
+            "}",
+            "if ($failed -gt 0) { exit 1 }",
+            "exit 0"
+        });
         public const string StartTeamViewer = "start-teamviewer";
         public const string EnableRemoteDesktop = "enable-rdp";
         public const string DisableRemoteDesktop = "disable-rdp";
@@ -84,10 +166,29 @@ namespace LiteDeploy
         /// <summary>The table, in the order of the menu.</summary>
         public static readonly IList<QuickCommand> All = new List<QuickCommand>
         {
-            Make(GroupPolicy, "Refresh the group policies (gpupdate /force)", false, Step("gpupdate.exe", "/force")),
-            Make(FlushDns, "Flush the DNS cache (ipconfig /flushdns)", false, Step("ipconfig.exe", "/flushdns")),
+            // As SYSTEM, gpupdate /force refreshes the computer policies only: the user policies (mapped drives and
+            // printers, for example) of the logged-on users are refreshed by the next command, in their sessions.
+            Make(GroupPolicy, "Refresh the computer group policies (gpupdate /force)", false, Step("gpupdate.exe", "/force")),
+            Make(GroupPolicyUsers, "Refresh the group policies of the logged-on users (gpupdate /target:user)", false,
+                new QuickCommandStep
+                {
+                    FileName = PowerShell,
+                    Arguments = "-NoProfile -NonInteractive -ExecutionPolicy Bypass -EncodedCommand " + Convert.ToBase64String(Encoding.Unicode.GetBytes(UserPolicyScript)),
+                    Display = "gpupdate.exe /target:user /force (in the session of each logged-on user)"
+                }),
+            // registerdns: the computer registers its addresses in DNS again (dynamic update). No release / renew:
+            // it would cut the connection of the worker.
+            Make(FlushDns, "Flush the DNS cache and register the computer in DNS (ipconfig /flushdns, /registerdns)", false,
+                Step("ipconfig.exe", "/flushdns"),
+                Step("ipconfig.exe", "/registerdns")),
             Make(RestartSpooler, "Restart the print spooler", true,
                 new QuickCommandStep { FileName = "net.exe", Arguments = "stop spooler /y", IgnoreFailure = true },
+                Step("net.exe", "start spooler")),
+            // A damaged print job can block the queue again after a simple restart: the waiting jobs are deleted
+            // while the spooler is stopped. The spooler is started again even if the deletion fails.
+            Make(ClearPrintQueue, "Clear the print queue (stop the spooler, delete the waiting jobs, start it)", true,
+                new QuickCommandStep { FileName = "net.exe", Arguments = "stop spooler /y", IgnoreFailure = true },
+                new QuickCommandStep { FileName = "cmd.exe", Arguments = "/c del /f /q \"" + SpoolFolder + "\\*.*\"", IgnoreFailure = true },
                 Step("net.exe", "start spooler")),
             // Name of the service installed by TeamViewer (full client and Host). The startup type is set to
             // automatic first: a disabled service cannot start. 1060: not installed (the step fails and says so);

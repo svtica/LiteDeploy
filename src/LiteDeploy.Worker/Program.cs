@@ -659,7 +659,8 @@ namespace LiteDeploy.Worker
         const int QuickStepTimeoutMinutes = 4;
 
         /// <summary>
-        /// "quick &lt;id&gt;": the steps of a command of the fixed table (QuickCommands), from System32,
+        /// "quick &lt;id&gt;": the steps of a command of the fixed table (QuickCommands), from System32 (a file
+        /// name or a path relative to System32),
         /// their output relayed line by line (type=output), then one type=quick line with the exit code.
         /// </summary>
         static int RunQuick(QuickCommand quick, bool french)
@@ -669,8 +670,8 @@ namespace LiteDeploy.Worker
             {
                 // The text shown to the users (restart comment) in the language of the messages
                 QuickCommandStep step = new QuickCommandStep { FileName = template.FileName, Arguments = QuickCommands.LocalizedArguments(quick, template, french),
-                    IgnoreFailure = template.IgnoreFailure, AcceptedCodes = template.AcceptedCodes };
-                Emit(WorkerProtocol.Format("type", QuickCommands.TypeOutput, "text", "> " + step.FileName + " " + step.Arguments));
+                    IgnoreFailure = template.IgnoreFailure, AcceptedCodes = template.AcceptedCodes, Display = template.Display };
+                Emit(WorkerProtocol.Format("type", QuickCommands.TypeOutput, "text", "> " + step.Text));
                 code = RunQuickStep(step);
                 if (code != 0 && step.IsSuccess(code))
                 {

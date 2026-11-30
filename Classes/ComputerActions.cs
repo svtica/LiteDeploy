@@ -333,9 +333,11 @@ namespace LiteDeploy
         {
             switch (c.Id)
             {
-                case QuickCommands.GroupPolicy: return Localization.T("ComputerActions.QuickGroupPolicy", "Refresh the group policies (gpupdate /force)");
-                case QuickCommands.FlushDns: return Localization.T("ComputerActions.QuickFlushDns", "Flush the DNS cache (ipconfig /flushdns)");
+                case QuickCommands.GroupPolicy: return Localization.T("ComputerActions.QuickGroupPolicy", "Refresh the computer group policies (gpupdate /force)");
+                case QuickCommands.GroupPolicyUsers: return Localization.T("ComputerActions.QuickGroupPolicyUsers", "Refresh the group policies of the logged-on users (gpupdate /target:user)");
+                case QuickCommands.FlushDns: return Localization.T("ComputerActions.QuickFlushDns", "Flush the DNS cache and register the computer in DNS (ipconfig /flushdns, /registerdns)");
                 case QuickCommands.RestartSpooler: return Localization.T("ComputerActions.QuickRestartSpooler", "Restart the print spooler");
+                case QuickCommands.ClearPrintQueue: return Localization.T("ComputerActions.QuickClearPrintQueue", "Clear the print queue (stop the spooler, delete the waiting jobs, start it)");
                 case QuickCommands.StartTeamViewer: return Localization.T("ComputerActions.QuickStartTeamViewer", "Start the TeamViewer service (automatic startup)");
                 case QuickCommands.EnableRemoteDesktop: return Localization.T("ComputerActions.QuickEnableRemoteDesktop", "Allow remote desktop connections (and its firewall rules)");
                 case QuickCommands.DisableRemoteDesktop: return Localization.T("ComputerActions.QuickDisableRemoteDesktop", "Deny remote desktop connections");

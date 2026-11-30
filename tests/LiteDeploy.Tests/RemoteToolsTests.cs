@@ -12,6 +12,7 @@
 // -----------------------------------------------------------------------------
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -158,14 +159,18 @@ namespace LiteDeploy.Tests
                 Assert.AreNotEqual(c.Label, null, c.Id);
                 foreach (QuickCommandStep s in c.Steps)
                 {
-                    // A program of System32, by its file name only
+                    // A program of System32: its file name, or a path relative to System32 (never rooted, never ..)
                     Assert.IsTrue(s.FileName.EndsWith(".exe", StringComparison.OrdinalIgnoreCase), c.Id);
-                    Assert.AreEqual(Path.GetFileName(s.FileName), s.FileName, c.Id);
+                    Assert.IsFalse(Path.IsPathRooted(s.FileName), c.Id);
+                    Assert.IsFalse(s.FileName.Contains(".."), c.Id);
+                    Assert.IsTrue(s.FileName == Path.GetFileName(s.FileName) || s.FileName == @"WindowsPowerShell\v1.0\powershell.exe", c.Id);
                 }
             }
             Assert.IsTrue(QuickCommands.Find(QuickCommands.Restart).Confirm);
             Assert.IsTrue(QuickCommands.Find(QuickCommands.RestartSpooler).Confirm);
+            Assert.IsTrue(QuickCommands.Find(QuickCommands.ClearPrintQueue).Confirm, "it deletes the waiting print jobs");
             Assert.IsFalse(QuickCommands.Find(QuickCommands.FlushDns).Confirm);
+            Assert.IsFalse(QuickCommands.Find(QuickCommands.GroupPolicyUsers).Confirm);
             Assert.IsTrue(QuickCommands.Find(QuickCommands.StartTeamViewer).Confirm, "it opens remote access to the computer");
             Assert.IsTrue(QuickCommands.Find(QuickCommands.EnableRemoteDesktop).Confirm, "it opens remote access to the computer");
             Assert.IsTrue(QuickCommands.Find(QuickCommands.DisableRemoteDesktop).Confirm, "it can cut an open session");
@@ -178,8 +183,13 @@ namespace LiteDeploy.Tests
             Assert.AreEqual("quick gpupdate", QuickCommands.WorkerArguments("gpupdate"));
             Assert.AreEqual("quick flushdns", QuickCommands.WorkerArguments(QuickCommands.FlushDns));
             Assert.AreEqual("gpupdate.exe /force", QuickCommands.Find(QuickCommands.GroupPolicy).CommandText);
-            Assert.AreEqual("ipconfig.exe /flushdns", QuickCommands.Find(QuickCommands.FlushDns).CommandText);
+            Assert.AreEqual("ipconfig.exe /flushdns & ipconfig.exe /registerdns", QuickCommands.Find(QuickCommands.FlushDns).CommandText);
+            Assert.IsFalse(QuickCommands.Find(QuickCommands.FlushDns).Steps.Any(s => s.Arguments.Contains("/release")), "it would cut the connection of the worker");
             Assert.AreEqual("net.exe stop spooler /y & net.exe start spooler", QuickCommands.Find(QuickCommands.RestartSpooler).CommandText);
+            Assert.AreEqual(@"net.exe stop spooler /y & cmd.exe /c del /f /q ""%SystemRoot%\System32\spool\PRINTERS\*.*"" & net.exe start spooler",
+                QuickCommands.Find(QuickCommands.ClearPrintQueue).CommandText);
+            Assert.IsTrue(QuickCommands.Find(QuickCommands.ClearPrintQueue).Steps[1].IgnoreFailure, "the spooler starts again even if the deletion fails");
+            Assert.AreEqual("quick gpupdate-users", QuickCommands.WorkerArguments(QuickCommands.GroupPolicyUsers));
             StringAssert.StartsWith(QuickCommands.Find(QuickCommands.Restart).Steps[0].Arguments, "/r /t 300 ");
             Assert.AreEqual("shutdown.exe /a", QuickCommands.Find(QuickCommands.CancelRestart).CommandText);
             Assert.AreEqual("quick start-teamviewer", QuickCommands.WorkerArguments(QuickCommands.StartTeamViewer));
@@ -190,6 +200,45 @@ namespace LiteDeploy.Tests
             StringAssert.Contains(QuickCommands.Find(QuickCommands.DisableRemoteDesktop).Steps[0].Arguments, "/d 1 /f");
             Assert.AreEqual("powercfg.exe /change standby-timeout-ac 0 & powercfg.exe /change hibernate-timeout-ac 0 & powercfg.exe /hibernate off",
                 QuickCommands.Find(QuickCommands.DisableSleep).CommandText);
+        }
+
+        [TestMethod]
+        public void QuickCommands_UserPolicies()
+        {
+            QuickCommand c = QuickCommands.Find(QuickCommands.GroupPolicyUsers);
+            Assert.AreEqual(1, c.Steps.Count);
+            QuickCommandStep s = c.Steps[0];
+            // The console and the confirmation show the readable text, not the encoded script
+            Assert.AreEqual("gpupdate.exe /target:user /force (in the session of each logged-on user)", c.CommandText);
+            Assert.AreEqual(c.CommandText, s.Text);
+            StringAssert.StartsWith(s.Arguments, "-NoProfile -NonInteractive -ExecutionPolicy Bypass -EncodedCommand ");
+            String script = Encoding.Unicode.GetString(Convert.FromBase64String(s.Arguments.Substring(s.Arguments.LastIndexOf(' ') + 1)));
+            Assert.AreEqual(QuickCommands.UserPolicyScript, script);
+            Assert.IsTrue(script.All(ch => ch < 128), "ASCII only");
+            Assert.IsFalse(script.Contains("\""), "single quotes only");
+            StringAssert.Contains(script, "gpupdate.exe /target:user /force");
+            StringAssert.Contains(script, "-LogonType Interactive -RunLevel Limited");
+            StringAssert.Contains(script, "Unregister-ScheduledTask");
+            Assert.IsTrue(QuickCommands.UserPolicyTimeoutSeconds < 4 * 60, "below the timeout of a step in the worker");
+        }
+
+        [TestMethod]
+        public void QuickCommands_UserPolicyScript_Parses()
+        {
+            String exe = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), @"WindowsPowerShell\v1.0\powershell.exe");
+            if (!File.Exists(exe)) Assert.Inconclusive("Windows PowerShell not found");
+            String check = "$e = $null; [void][System.Management.Automation.Language.Parser]::ParseInput([Text.Encoding]::Unicode.GetString([Convert]::FromBase64String('"
+                + Convert.ToBase64String(Encoding.Unicode.GetBytes(QuickCommands.UserPolicyScript)) + "')), [ref]$null, [ref]$e); $e.Count";
+            ProcessStartInfo psi = new ProcessStartInfo(exe, "-NoProfile -NonInteractive -EncodedCommand " + Convert.ToBase64String(Encoding.Unicode.GetBytes(check)))
+            {
+                UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true
+            };
+            using (Process p = Process.Start(psi))
+            {
+                String output = p.StandardOutput.ReadToEnd().Trim();
+                p.WaitForExit();
+                Assert.AreEqual("0", output, "parse errors in the user policy script");
+            }
         }
 
         [TestMethod]

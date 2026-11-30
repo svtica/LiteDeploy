@@ -805,9 +805,11 @@ Chaque fichier est refusé à moins que son SHA256 soit celui du manifeste winge
   <translation key="ComputerActions.TeamViewerNotInstalled">(TeamViewer non installé)</translation>
   <translation key="ComputerActions.ConfirmRemoteDesktops">Ouvrir {0} fenêtres de bureau à distance d'un coup ?</translation>
   <translation key="ComputerActions.ConfirmCommandPrompts">Ouvrir {0} fenêtres d'invite de commandes d'un coup ?</translation>
-  <translation key="ComputerActions.QuickGroupPolicy">Actualiser les stratégies de groupe (gpupdate /force)</translation>
-  <translation key="ComputerActions.QuickFlushDns">Vider le cache DNS (ipconfig /flushdns)</translation>
+  <translation key="ComputerActions.QuickGroupPolicy">Actualiser les stratégies de groupe de l'ordinateur (gpupdate /force)</translation>
+  <translation key="ComputerActions.QuickGroupPolicyUsers">Actualiser les stratégies de groupe des utilisateurs connectés (gpupdate /target:user)</translation>
+  <translation key="ComputerActions.QuickFlushDns">Vider le cache DNS et réinscrire l'ordinateur dans le DNS (ipconfig /flushdns, /registerdns)</translation>
   <translation key="ComputerActions.QuickRestartSpooler">Redémarrer le spouleur d'impression</translation>
+  <translation key="ComputerActions.QuickClearPrintQueue">Vider la file d'impression (arrêter le spouleur, supprimer les travaux en attente, le redémarrer)</translation>
   <translation key="ComputerActions.QuickStartTeamViewer">Démarrer le service TeamViewer (démarrage automatique)</translation>
   <translation key="ComputerActions.QuickEnableRemoteDesktop">Autoriser les connexions Bureau à distance (et ses règles de pare-feu)</translation>
   <translation key="ComputerActions.QuickDisableRemoteDesktop">Refuser les connexions Bureau à distance</translation>
