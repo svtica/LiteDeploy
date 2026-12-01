@@ -19,8 +19,10 @@
 //          to itself (loopback, refused or not configured on most
 //          workstations). The worker is copied to %windir%\LiteDeploy and
 //          the same scheduled task is registered by the local PowerShell,
-//          which needs LiteDeploy to run as administrator; otherwise the run
-//          fails at once and says so.
+//          which needs an administrator token. LiteDeploy not elevated: a
+//          relay PowerShell starts that part elevated (one UAC prompt) and
+//          relays its output; a scheduled run never prompts and fails, saying
+//          so.
 // -----------------------------------------------------------------------------
 using System;
 using System.Diagnostics;
@@ -40,6 +42,9 @@ namespace LiteDeploy
         public const String PsExec = "PsExec";
 
         public static readonly String[] Methods = { WinRm, PsExec };
+
+        /// <summary>Exit code of the relay when the UAC prompt was refused (this computer, LiteDeploy not elevated).</summary>
+        public const int ElevationRefused = 1005;
 
         public static String Method
         {
@@ -66,8 +71,13 @@ namespace LiteDeploy
 
             bool local = IsLocalComputer(computer);
             if (local && !IsElevated())
-                throw new InvalidOperationException(Localization.F("RemoteRunner.LocalNotElevated",
-                    "{0} is this computer: run LiteDeploy as administrator to check or update it (WinRM does not connect to its own computer).", computer.Trim()));
+            {
+                // Nobody to answer a UAC prompt during a scheduled run
+                if (NoElevationPrompt)
+                    throw new InvalidOperationException(Localization.F("RemoteRunner.LocalNotElevated",
+                        "{0} is this computer: run LiteDeploy as administrator to check or update it (WinRM does not connect to its own computer).", computer.Trim()));
+                return StartElevatedLocally(computer, workerArguments, timeoutMinutes);
+            }
             if (local) CopyWorkerLocally(); else CopyWorker(computer, credential);
             ProcessStartInfo ps = new ProcessStartInfo(PowerShellPath(),
                 "-NoProfile -NonInteractive -ExecutionPolicy Bypass -EncodedCommand " +
@@ -81,6 +91,32 @@ namespace LiteDeploy
                 p.StandardInput.WriteLine(credential.UserName);
                 p.StandardInput.WriteLine(credential.Password);
             }
+            p.StandardInput.Close();
+            return p;
+        }
+
+        /// <summary>
+        /// Set by the threads of a scheduled run: this computer is then never run through a UAC prompt
+        /// (nobody to answer it), the run fails and says to start LiteDeploy as administrator.
+        /// </summary>
+        [ThreadStatic] public static bool NoElevationPrompt;
+
+        /// <summary>
+        /// This computer, LiteDeploy not elevated: the relay PowerShell (not elevated, its output read as
+        /// usual) receives the script of the elevated part on its standard input, starts it elevated (UAC
+        /// prompt) and relays what it writes. The script copies the worker itself.
+        /// </summary>
+        static Process StartElevatedLocally(String computer, String workerArguments, int timeoutMinutes)
+        {
+            String inner = BuildElevatedScript(computer, workerArguments, timeoutMinutes, UpdateRunner.WorkerPath);
+            ProcessStartInfo ps = new ProcessStartInfo(PowerShellPath(),
+                "-NoProfile -NonInteractive -ExecutionPolicy Bypass -EncodedCommand " +
+                Convert.ToBase64String(Encoding.Unicode.GetBytes(RelayScript)));
+            Redirect(ps, Encoding.UTF8);
+            ps.RedirectStandardInput = true;
+            Process p = Process.Start(ps);
+            // One line of base64 (UTF-8 inside): paths and arguments may hold any character
+            p.StandardInput.WriteLine(Convert.ToBase64String(new UTF8Encoding(false).GetBytes(inner)));
             p.StandardInput.Close();
             return p;
         }
@@ -160,7 +196,7 @@ namespace LiteDeploy
         }
 
         /// <summary>LiteDeploy runs with the administrator token (needed to register the SYSTEM task on this computer).</summary>
-        static bool IsElevated()
+        internal static bool IsElevated()
         {
             try
             {
@@ -210,8 +246,23 @@ namespace LiteDeploy
         /// <summary>The script; <paramref name="local"/>: this computer, the same steps without a WinRM session.</summary>
         public static String BuildScript(String computer, String workerArguments, bool readCredential, int timeoutMinutes, bool local)
         {
+            return Fill(Script.Replace("%PRELUDE%", "").Replace("%PARENT%", "0"), computer, workerArguments, readCredential, timeoutMinutes, local);
+        }
+
+        /// <summary>
+        /// The script of the elevated part (this computer, LiteDeploy not elevated): the local script, which
+        /// first copies <paramref name="workerSource"/> and writes its output to files. %OUTFILE%, %ERRFILE%
+        /// and %PARENT% are left for the relay script, which knows them.
+        /// </summary>
+        public static String BuildElevatedScript(String computer, String workerArguments, int timeoutMinutes, String workerSource)
+        {
+            return Fill(Script.Replace("%PRELUDE%", ElevatedPrelude.Replace("%WORKER%", Quote(workerSource))), computer, workerArguments, false, timeoutMinutes, true);
+        }
+
+        static String Fill(String script, String computer, String workerArguments, bool readCredential, int timeoutMinutes, bool local)
+        {
             String id = Guid.NewGuid().ToString("N").Substring(0, 12);
-            return Script
+            return script
                 .Replace("%COMPUTER%", Quote(computer.Trim()))
                 .Replace("%ARGS%", Quote(workerArguments))
                 .Replace("%ID%", Quote(id))
@@ -227,6 +278,7 @@ $utf8 = New-Object System.Text.UTF8Encoding($false)
 [Console]::OutputEncoding = $utf8
 $computer = %COMPUTER%; $workerArgs = %ARGS%; $id = %ID%; $timeout = %TIMEOUT%
 function Fail($code, $text) { [Console]::Error.WriteLine($text); exit $code }
+%PRELUDE%
 $cred = $null
 if (%CRED%) {
     $u = [Console]::In.ReadLine(); $p = [Console]::In.ReadLine()
@@ -300,6 +352,8 @@ try {
         $offset = $r.Offset
         if ($r.Done) { $code = [int]$r.Result; break }
         if ((Get-Date) -gt $deadline) { $code = 1003; break }
+        # Elevated part: LiteDeploy stopped the relay (Esc), the task is stopped below
+        if (%PARENT% -gt 0 -and -not (Get-Process -Id %PARENT% -ErrorAction SilentlyContinue)) { $code = 1004; break }
         # Never started (task refused by a policy, for example)
         if (((Get-Date) - $started).TotalMinutes -gt 2 -and $offset -eq 0 -and $r.Result -eq 267011) { $code = 1002; [Console]::Error.WriteLine('The scheduled task did not start.'); break }
     }
@@ -318,6 +372,82 @@ if ($code -eq 1003) { [Console]::Error.WriteLine('Timed out') }
 exit $code
 ";
 
+        // ASCII only. Start of the elevated part: its output goes to the files the relay reads (no console
+        // can be redirected across a UAC prompt), then the worker is copied (needs the administrator token).
+        const String ElevatedPrelude = @"
+$outWriter = New-Object System.IO.StreamWriter((New-Object System.IO.FileStream(%OUTFILE%, 'Append', 'Write', 'ReadWrite, Delete')), $utf8)
+$outWriter.AutoFlush = $true; [Console]::SetOut($outWriter)
+$errWriter = New-Object System.IO.StreamWriter((New-Object System.IO.FileStream(%ERRFILE%, 'Append', 'Write', 'ReadWrite, Delete')), $utf8)
+$errWriter.AutoFlush = $true; [Console]::SetError($errWriter)
+trap { [Console]::Error.WriteLine($_.Exception.Message); exit 1002 }
+$workerSource = %WORKER%
+$workerTarget = Join-Path $env:windir 'LiteDeploy\LiteDeploy.Worker.exe'
+try {
+    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $workerTarget) | Out-Null
+    if (-not (Test-Path -LiteralPath $workerTarget) -or (Get-FileHash -LiteralPath $workerSource).Hash -ne (Get-FileHash -LiteralPath $workerTarget).Hash) {
+        Copy-Item -LiteralPath $workerSource -Destination $workerTarget -Force
+    }
+} catch { Fail 1002 ('Could not copy the worker to ' + $workerTarget + ': ' + $_.Exception.Message) }
+";
+
+        // ASCII only. Relay (not elevated): reads the script of the elevated part (base64 of UTF-8, one line
+        // on stdin), writes it to a temporary file and starts an elevated PowerShell that runs it only if its
+        // SHA256 is the one on its command line (the file is in a folder the user can write: a change
+        // between the write and the start is refused). Relays the output, ends with the same exit code.
+        // 1005: the UAC prompt was refused, or the elevated PowerShell could not start.
+        // 1006: the script file was changed before the elevated PowerShell read it.
+        internal const String RelayScript = @"
+$ErrorActionPreference = 'Stop'
+$utf8 = New-Object System.Text.UTF8Encoding($false)
+[Console]::OutputEncoding = $utf8
+$bytes = [Convert]::FromBase64String([Console]::In.ReadLine())
+$base = Join-Path ([System.IO.Path]::GetTempPath()) ('LiteDeploy-' + [Guid]::NewGuid().ToString('N'))
+$outFile = $base + '.out'; $errFile = $base + '.err'; $scriptFile = $base + '.txt'
+function Q($v) { ""'"" + $v.Replace(""'"", ""''"") + ""'"" }
+$inner = $utf8.GetString($bytes).Replace('%OUTFILE%', (Q $outFile)).Replace('%ERRFILE%', (Q $errFile)).Replace('%PARENT%', [string]$PID)
+$bytes = $utf8.GetBytes($inner)
+$sha = [System.Security.Cryptography.SHA256]::Create()
+$hash = [BitConverter]::ToString($sha.ComputeHash($bytes)).Replace('-', '')
+[System.IO.File]::WriteAllBytes($scriptFile, $bytes)
+[System.IO.File]::WriteAllBytes($outFile, (New-Object byte[] 0))
+[System.IO.File]::WriteAllBytes($errFile, (New-Object byte[] 0))
+$boot = ""`$b = [System.IO.File]::ReadAllBytes($(Q $scriptFile)); `$h = [BitConverter]::ToString([System.Security.Cryptography.SHA256]::Create().ComputeHash(`$b)).Replace('-', ''); if (`$h -ne '$hash') { exit 1006 }; Invoke-Expression ([System.Text.Encoding]::UTF8.GetString(`$b))""
+$encoded = [Convert]::ToBase64String([System.Text.Encoding]::Unicode.GetBytes($boot))
+$exe = Join-Path $env:windir 'System32\WindowsPowerShell\v1.0\powershell.exe'
+$state = @{ Offset = 0 }
+function Relay($all) {
+    $fs = [System.IO.File]::Open($outFile, 'Open', 'Read', 'ReadWrite, Delete')
+    try {
+        if ($fs.Length -le $state.Offset) { return }
+        [void]$fs.Seek($state.Offset, 'Begin')
+        $chunk = New-Object byte[] ($fs.Length - $state.Offset)
+        $n = $fs.Read($chunk, 0, $chunk.Length)
+    } finally { $fs.Dispose() }
+    # Whole lines only, until the end
+    $last = $n - 1
+    if (-not $all) { $last = [Array]::LastIndexOf($chunk, [byte]10, $n - 1) }
+    if ($last -lt 0) { return }
+    [Console]::Out.Write($utf8.GetString($chunk, 0, $last + 1)); [Console]::Out.Flush()
+    $state.Offset += $last + 1
+}
+try {
+    try {
+        $p = Start-Process -FilePath $exe -ArgumentList ('-NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -EncodedCommand ' + $encoded) -Verb RunAs -WindowStyle Hidden -PassThru
+    } catch { [Console]::Error.WriteLine('UAC: ' + $_.Exception.Message); exit 1005 }
+    # The handle is kept now: without it the exit code is lost once the process has ended
+    $null = $p.Handle
+    while (-not $p.HasExited) { Start-Sleep -Milliseconds 500; Relay $false }
+    $p.WaitForExit()
+    Relay $true
+    $err = [System.IO.File]::ReadAllText($errFile, $utf8)
+    if ($err) { [Console]::Error.Write($err) }
+    $code = $p.ExitCode
+} finally {
+    Remove-Item -LiteralPath $scriptFile, $outFile, $errFile -Force -ErrorAction SilentlyContinue
+}
+exit $code
+";
+
         /// <summary>Readable failure when the worker sent no message.</summary>
         public static String DescribeFailure(String method, int exitCode, String text)
         {
@@ -328,7 +458,9 @@ exit $code
                             && !l.StartsWith("+ ", StringComparison.Ordinal) && !l.StartsWith("At line:", StringComparison.OrdinalIgnoreCase))
                 .LastOrDefault();
             String hint = null;
-            if (method == PsExec && exitCode == 2)
+            if (method == WinRm && exitCode == ElevationRefused)
+                hint = Localization.T("RemoteRunner.ElevationRefused", "This computer needs the administrator prompt (UAC) to be accepted; or run LiteDeploy as administrator.");
+            else if (method == PsExec && exitCode == 2)
                 hint = Localization.T("RemoteRunner.PsExecFileNotFound", "PsExec copied the worker but Windows could not start it (an antivirus often removes an executable dropped in ADMIN$). Try the WinRM method (App > Options).");
             return method + " " + Localization.T("RemoteRunner.ExitCode", "exit code") + " " + exitCode + (last != null ? ": " + last : "") + (hint != null ? " " + hint : "");
         }

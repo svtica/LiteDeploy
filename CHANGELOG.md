@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The administrator's own computer (WinRM method) no longer fails at once when LiteDeploy is not
+  run as administrator: the part that needs the administrator token (worker copy, SYSTEM task)
+  starts elevated after one Windows administrator prompt (UAC), and its output is relayed as usual.
+  LiteDeploy itself stays unelevated, with the settings of the Windows user. The elevated
+  PowerShell runs its script only if its SHA256 is the one it was given. A refused prompt fails
+  that computer only, with a message saying so; a scheduled update never shows the prompt and fails
+  as before.
+
 ## [1.0.45] - 2026-12-01
 
 ### Fixed

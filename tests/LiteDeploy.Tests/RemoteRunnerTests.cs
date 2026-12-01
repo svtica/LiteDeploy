@@ -79,7 +79,10 @@ namespace LiteDeploy.Tests
             String exe = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), @"WindowsPowerShell\v1.0\powershell.exe");
             if (!File.Exists(exe)) Assert.Inconclusive("Windows PowerShell not available");
             String file = Path.Combine(Path.GetTempPath(), "LiteDeploy-remote-" + Guid.NewGuid().ToString("N") + ".ps1");
-            File.WriteAllText(file, RemoteRunner.BuildScript("PC-01", "info", true, 2) + "\n" + RemoteRunner.BuildScript("PC-01", "info", false, 2, true), Encoding.ASCII);
+            // The elevated part as the relay fills it, and the relay itself
+            String elevated = AsRelayFillsIt(RemoteRunner.BuildElevatedScript("PC-01", "info", 2, @"C:\Tools\LiteDeploy\LiteDeploy.Worker.exe"));
+            File.WriteAllText(file, RemoteRunner.BuildScript("PC-01", "info", true, 2) + "\n" + RemoteRunner.BuildScript("PC-01", "info", false, 2, true)
+                + "\n" + elevated + "\n" + RemoteRunner.RelayScript, Encoding.ASCII);
             try
             {
                 String command = "$e = $null; [void][System.Management.Automation.Language.Parser]::ParseFile('" + file + "', [ref]$null, [ref]$e); $e | ForEach-Object { $_.ToString() }; exit @($e).Count";
@@ -97,6 +100,81 @@ namespace LiteDeploy.Tests
                 }
             }
             finally { File.Delete(file); }
+        }
+
+        static String AsRelayFillsIt(String script)
+        {
+            return script.Replace("%OUTFILE%", @"'C:\Temp\a.out'").Replace("%ERRFILE%", @"'C:\Temp\a.err'").Replace("%PARENT%", "1234");
+        }
+
+        [TestMethod]
+        public void ElevatedScript_CopiesTheWorkerAndLeavesTheRelayValues()
+        {
+            String script = RemoteRunner.BuildElevatedScript("PC-01", "scan --package \"A|b|C\"", 20, @"C:\Tools\Lite'Deploy\LiteDeploy.Worker.exe");
+            StringAssert.Contains(script, @"$workerSource = 'C:\Tools\Lite''Deploy\LiteDeploy.Worker.exe'", "the source path is data");
+            StringAssert.Contains(script, "Copy-Item -LiteralPath $workerSource");
+            StringAssert.Contains(script, "if (-not $true)", "this computer: no WinRM session");
+            StringAssert.Contains(script, "if ($false)", "no credential read");
+            foreach (String token in new[] { "%OUTFILE%", "%ERRFILE%", "%PARENT%" })
+                StringAssert.Contains(script, token, "filled by the relay");
+            foreach (String token in new[] { "%PRELUDE%", "%WORKER%", "%COMPUTER%", "%ARGS%", "%ID%", "%TIMEOUT%", "%CRED%", "%LOCAL%" })
+                Assert.IsFalse(script.Contains(token), token);
+            Assert.IsTrue(script.All(c => c < 128), "ASCII only");
+            Assert.IsTrue(RemoteRunner.RelayScript.All(c => c < 128), "ASCII only");
+            StringAssert.Contains(RemoteRunner.RelayScript, "-Verb RunAs");
+        }
+
+        [TestMethod]
+        public void Script_NotElevated_HasNoRelayValues()
+        {
+            foreach (String script in new[] { RemoteRunner.BuildScript("PC-01", "info", true, 2), RemoteRunner.BuildScript("PC-01", "info", false, 2, true) })
+            {
+                foreach (String token in new[] { "%PRELUDE%", "%PARENT%", "%OUTFILE%", "%ERRFILE%", "%WORKER%" })
+                    Assert.IsFalse(script.Contains(token), token);
+                Assert.IsFalse(script.Contains("SetOut"), "the output stays on the console");
+            }
+        }
+
+        [TestMethod]
+        public void Failure_ElevationRefused_SaysSo()
+        {
+            String text = RemoteRunner.DescribeFailure(RemoteRunner.WinRm, RemoteRunner.ElevationRefused, "UAC: The operation was canceled by the user.\n");
+            StringAssert.Contains(text, "UAC: The operation was canceled by the user.");
+            StringAssert.Contains(text, "run LiteDeploy as administrator");
+        }
+
+        [TestMethod]
+        public void Relay_RunsTheScriptElevatedAndRelaysItsOutput()
+        {
+            String exe = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), @"WindowsPowerShell\v1.0\powershell.exe");
+            if (!File.Exists(exe)) Assert.Inconclusive("Windows PowerShell not available");
+            // Already elevated: "RunAs" shows no prompt. Never a UAC prompt on a developer's computer.
+            if (!RemoteRunner.IsElevated()) Assert.Inconclusive("Needs an elevated test run");
+            String inner = "$w = New-Object System.IO.StreamWriter((New-Object System.IO.FileStream(%OUTFILE%, 'Append', 'Write', 'ReadWrite, Delete')))\n"
+                + "$w.WriteLine('type=test'); $w.WriteLine('value=' + (%PARENT% -gt 0)); $w.Close()\n"
+                + "[System.IO.File]::AppendAllText(%ERRFILE%, 'on stderr')\n"
+                + "exit 7\n";
+            ProcessStartInfo psi = new ProcessStartInfo(exe, "-NoProfile -NonInteractive -ExecutionPolicy Bypass -EncodedCommand "
+                + Convert.ToBase64String(Encoding.Unicode.GetBytes(RemoteRunner.RelayScript)))
+            {
+                UseShellExecute = false,
+                RedirectStandardInput = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                CreateNoWindow = true
+            };
+            using (Process p = Process.Start(psi))
+            {
+                p.StandardInput.WriteLine(Convert.ToBase64String(new UTF8Encoding(false).GetBytes(inner)));
+                p.StandardInput.Close();
+                var error = p.StandardError.ReadToEndAsync();
+                String output = p.StandardOutput.ReadToEnd();
+                Assert.IsTrue(p.WaitForExit(120000), "relay ended");
+                Assert.AreEqual(7, p.ExitCode, output + error.Result);
+                StringAssert.Contains(output, "type=test");
+                StringAssert.Contains(output, "value=True", "the relay gives its process id");
+                StringAssert.Contains(error.Result, "on stderr");
+            }
         }
 
         [TestMethod]
