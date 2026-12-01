@@ -104,6 +104,8 @@ namespace LiteDeploy
             {
                 Thread t = new Thread(() =>
                 {
+                    // This computer, LiteDeploy not elevated: no UAC prompt nobody would answer
+                    RemoteRunner.NoElevationPrompt = true;
                     while (true)
                     {
                         String computer;
