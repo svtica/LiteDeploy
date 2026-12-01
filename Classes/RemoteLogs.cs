@@ -76,11 +76,11 @@ namespace LiteDeploy
         {
             computer = computer.Trim();
             String target = Path.Combine(ScheduleRunner.LogDir, computer, DateTime.Now.ToString("yyyyMMdd-HHmmss"));
-            String admin = @"\\" + computer + @"\ADMIN$";
             count = 0;
             IEnumerable<Tuple<String, String, int>> sources = Sources.Concat(ParseExtraFolders(UserSettings.Current.ExtraLogFolders));
-            using (new NetworkShare(admin, UpdateRunner.UpdateCredential()))
+            using (NetworkShare share = NetworkShare.Admin(computer, UpdateRunner.UpdateCredential()))
             {
+                String admin = share.Root;
                 if (!Directory.Exists(admin)) throw new IOException(Localization.F("RemoteLogs.NoAccess", "{0} cannot be reached.", admin));
                 foreach (Tuple<String, String, int> source in sources)
                 {

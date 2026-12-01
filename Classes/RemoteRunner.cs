@@ -112,12 +112,13 @@ namespace LiteDeploy
         /// <summary>Copies the worker to \\computer\ADMIN$\LiteDeploy, unless the same file is already there.</summary>
         static void CopyWorker(String computer, StoredCredential credential)
         {
-            String admin = @"\\" + computer.Trim() + @"\ADMIN$";
-            String target = Path.Combine(admin, "LiteDeploy", UpdateRunner.WorkerFileName);
+            String target = Path.Combine(NetworkShare.PathOf(computer, "ADMIN$"), "LiteDeploy", UpdateRunner.WorkerFileName);
             try
             {
-                using (new NetworkShare(admin, credential))
+                using (NetworkShare admin = NetworkShare.Admin(computer, credential))
                 {
+                    // The name actually connected (another name of the computer after a credential conflict)
+                    target = Path.Combine(admin.Root, "LiteDeploy", UpdateRunner.WorkerFileName);
                     Directory.CreateDirectory(Path.GetDirectoryName(target));
                     if (File.Exists(target) && SameContent(UpdateRunner.WorkerPath, target)) return;
                     File.Copy(UpdateRunner.WorkerPath, target, true);

@@ -118,8 +118,8 @@ namespace LiteDeploy
         {
             SiwRunResult result = new SiwRunResult { Computer = computer };
             computer = computer.Trim();
-            String admin = @"\\" + computer + @"\ADMIN$";
-            String remote = Path.Combine(admin, "LiteDeploy", "work", SiwPolicy.WorkFolderName);
+            // Relative to ADMIN$: the share may be reached under another name of the computer (NetworkShare.Root)
+            String relative = Path.Combine("LiteDeploy", "work", SiwPolicy.WorkFolderName);
             StoredCredential credential;
             try { credential = UpdateRunner.UpdateCredential(); }
             catch (Exception ex) { result.Failure = ex.Message; return result; }
@@ -127,8 +127,10 @@ namespace LiteDeploy
             try
             {
                 // 1. SIW to the computer (the executable for its architecture, and the license)
-                using (new NetworkShare(admin, credential))
+                using (NetworkShare share = NetworkShare.Admin(computer, credential))
                 {
+                    String admin = share.Root;
+                    String remote = Path.Combine(admin, relative);
                     if (!Directory.Exists(admin)) throw new IOException(Localization.F("RemoteLogs.NoAccess", "{0} cannot be reached.", admin));
                     SiwArchitecture architecture = SiwPolicy.ArchitectureFrom(Directory.Exists(Path.Combine(admin, "SysArm32")), Directory.Exists(Path.Combine(admin, "SysWOW64")));
                     String exe = SiwPolicy.ExecutableFor(architecture);
@@ -165,8 +167,9 @@ namespace LiteDeploy
 
                 // 3. The reports back to this computer
                 DateTime now = DateTime.Now;
-                using (new NetworkShare(admin, credential))
+                using (NetworkShare share = NetworkShare.Admin(computer, credential))
                 {
+                    String remote = Path.Combine(share.Root, relative);
                     foreach (String file in (line["files"] ?? "").Split(';').Where(f => f.Length > 0))
                     {
                         String ext = Path.GetExtension(file).TrimStart('.').ToLowerInvariant();
@@ -195,17 +198,18 @@ namespace LiteDeploy
             }
             finally
             {
-                RemoveRemote(admin, remote, credential);
+                RemoveRemote(computer, relative, credential);
             }
         }
 
         /// <summary>The folder of the run on the computer: removed whatever happened (best effort, never throws). Also used by PortableToolReports.</summary>
-        internal static void RemoveRemote(String admin, String remote, StoredCredential credential)
+        internal static void RemoveRemote(String computer, String relative, StoredCredential credential)
         {
             try
             {
-                using (new NetworkShare(admin, credential))
+                using (NetworkShare share = NetworkShare.Admin(computer, credential))
                 {
+                    String remote = Path.Combine(share.Root, relative);
                     for (int attempt = 0; attempt < 3 && Directory.Exists(remote); attempt++)
                     {
                         try { Directory.Delete(remote, true); }
