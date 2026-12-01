@@ -160,6 +160,12 @@ them (and for the PsExec method of the software updates); it is asked for when t
 - The account is the current user or a stored credential (*Tools > Credentials*), chosen in
   *App > Options*. The credentials of the deployment window (*Saved...*) come from the same
   store.
+- With a stored credential, `ADMIN$` is always opened with that account. When this Windows
+  session already has a connection to the computer with another account (an Explorer window, a
+  mapped drive), LiteDeploy connects under the full DNS name of the computer, then its IPv4 address
+  (NTLM, which may be refused where NTLM is restricted); if every name is in conflict, the run
+  fails with a message saying to close that connection (`net use \\PC01\IPC$ /delete`) instead
+  of copying with the account of the Windows user.
 - Actions (right-click, or the *Actions* menu of the tool bar) apply to the checked computers, else
   to the selected rows: *Install or update* lists every software of the active profile, each with
   what can be done on those computers after their last check: *update* where it is outdated (that

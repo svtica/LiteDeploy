@@ -290,6 +290,9 @@ namespace LiteDeploy
             return line.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ? line.Substring(prefix.Length).Trim() : null;
         }
 
+        /// <summary>Folder of the module scripts on the computer, relative to ADMIN$ (%windir%).</summary>
+        const String ModulesFolder = @"LiteDeploy\modules";
+
         /// <summary>
         /// Copies the module scripts of a run to \\computer\ADMIN$\LiteDeploy\modules. Returns null,
         /// or why it failed (the run is then not started).
@@ -315,11 +318,14 @@ namespace LiteDeploy
             parameterFiles = false;
             List<UpdatePackage> modules = packages.Where(p => p.IsModule).ToList();
             if (modules.Count == 0) return null;
-            String target = @"\\" + computer.Trim() + @"\ADMIN$\LiteDeploy\modules";
+            String target = System.IO.Path.Combine(NetworkShare.PathOf(computer, "ADMIN$"), ModulesFolder);
             try
             {
-                using (new NetworkShare(@"\\" + computer.Trim() + @"\ADMIN$", credential))
+                using (NetworkShare admin = NetworkShare.Admin(computer, credential))
+                {
+                    target = System.IO.Path.Combine(admin.Root, ModulesFolder);
                     return CopyModules(modules, target, ModuleSettings.Load(), PasswordOf, ref parameterFiles);
+                }
             }
             catch (Exception ex)
             {
@@ -366,9 +372,9 @@ namespace LiteDeploy
         {
             try
             {
-                String target = @"\\" + computer.Trim() + @"\ADMIN$\LiteDeploy\modules";
-                using (new NetworkShare(@"\\" + computer.Trim() + @"\ADMIN$", credential))
+                using (NetworkShare admin = NetworkShare.Admin(computer, credential))
                 {
+                    String target = System.IO.Path.Combine(admin.Root, ModulesFolder);
                     foreach (UpdatePackage p in packages.Where(x => x.IsModule))
                     {
                         try { DeleteIfExists(System.IO.Path.Combine(target, ModuleParameters.FileName(p))); }

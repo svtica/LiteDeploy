@@ -590,6 +590,9 @@ ID TeamViewer : {8}</translation>
   <translation key="OptionsForm.methodLabel.Text">Méthode à distance :</translation>
   <translation key="OptionsForm.MethodWinRm">WinRM + tâche SYSTEM (recommandé)</translation>
   <translation key="OptionsForm.MethodPsExec">PsExec</translation>
+  <!-- NetworkShare -->
+  <translation key="NetworkShare.CredentialConflict">{0} a déjà une connexion réseau ouverte dans cette session Windows avec un autre compte (fenêtre de l'Explorateur, lecteur réseau). Fermez-la (net use \\{0}\IPC$ /delete) ou fermez les fenêtres de l'Explorateur, puis réessayez.</translation>
+  <translation key="NetworkShare.CredentialConflictOther">{0} a déjà une connexion réseau ouverte dans cette session Windows avec un autre compte (fenêtre de l'Explorateur, lecteur réseau). Fermez-la (net use \\{0}\IPC$ /delete) ou fermez les fenêtres de l'Explorateur, puis réessayez. La connexion sous le nom {1} a aussi échoué : {2}</translation>
   <translation key="RemoteRunner.CopyFailed">Impossible de copier le worker dans {0} : {1}</translation>
   <translation key="RemoteRunner.ExitCode">code de sortie</translation>
   <translation key="RemoteRunner.PsExecFileNotFound">PsExec a copié le worker, mais Windows n'a pas pu le lancer (un antivirus retire souvent un exécutable déposé dans ADMIN$). Essayez la méthode WinRM (App &gt; Options).</translation>

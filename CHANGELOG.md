@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Copies through `ADMIN$` (worker, update modules, logs, SIW and portable tool reports) with a
+  stored credential: when this Windows session already had a connection to the computer with
+  another account (an Explorer window, a mapped drive, an `IPC$` connection left open), Windows
+  refused the credential (error 1219) and LiteDeploy silently used that existing connection, so the
+  copy ran with the account of the Windows user and failed with "Access is denied" where that
+  account is not an administrator of the computer. LiteDeploy now connects under another name of
+  the same computer (its full DNS name, then its IPv4 address as a last resort) with the stored
+  credential, and builds every path from the name actually connected; when every name is in
+  conflict, the run fails with a message saying how to close the other connection. Without a
+  stored credential, nothing changes.
+
 ## [1.0.44] - 2026-11-30
 
 ### Added

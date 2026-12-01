@@ -106,8 +106,8 @@ namespace LiteDeploy
             PortableTool tool = request.Tool;
             ToolRunResult result = new ToolRunResult { Computer = computer };
             computer = computer.Trim();
-            String admin = @"\\" + computer + @"\ADMIN$";
-            String remote = Path.Combine(admin, "LiteDeploy", "work", PortableToolPolicy.WorkFolderName, tool.Id);
+            // Relative to ADMIN$: the share may be reached under another name of the computer (NetworkShare.Root)
+            String relative = Path.Combine("LiteDeploy", "work", PortableToolPolicy.WorkFolderName, tool.Id);
             StoredCredential credential;
             try { credential = UpdateRunner.UpdateCredential(); }
             catch (Exception ex) { result.Failure = ex.Message; return result; }
@@ -115,8 +115,10 @@ namespace LiteDeploy
             {
                 String source = Locate(folder, tool, File.Exists);
                 if (source == null) { result.Failure = Check(folder, tool); return result; }
-                using (new NetworkShare(admin, credential))
+                using (NetworkShare share = NetworkShare.Admin(computer, credential))
                 {
+                    String admin = share.Root;
+                    String remote = Path.Combine(admin, relative);
                     if (!Directory.Exists(admin)) throw new IOException(Localization.F("RemoteLogs.NoAccess", "{0} cannot be reached.", admin));
                     Directory.CreateDirectory(remote);
                     foreach (String old in Directory.GetFiles(remote)) File.Delete(old);
@@ -144,8 +146,8 @@ namespace LiteDeploy
                 DateTime now = DateTime.Now;
                 result.ReportPath = SiwReports.LocalPath(Root(tool), computer, now, "", tool.ReportExtension);
                 Directory.CreateDirectory(Path.GetDirectoryName(result.ReportPath));
-                using (new NetworkShare(admin, credential))
-                    File.Copy(Path.Combine(remote, PortableToolPolicy.ReportFileName(tool)), result.ReportPath, true);
+                using (NetworkShare share = NetworkShare.Admin(computer, credential))
+                    File.Copy(Path.Combine(share.Root, relative, PortableToolPolicy.ReportFileName(tool)), result.ReportPath, true);
                 result.Report = CsvReport.Parse(CsvReport.Decode(File.ReadAllBytes(result.ReportPath)));
                 result.ViewPath = SiwReports.LocalPath(Root(tool), computer, now, "", "html");
                 File.WriteAllText(result.ViewPath, result.Report.ToHtml(tool.Product + " - " + computer), new UTF8Encoding(false));
@@ -159,7 +161,7 @@ namespace LiteDeploy
             }
             finally
             {
-                SiwReports.RemoveRemote(admin, remote, credential);
+                SiwReports.RemoveRemote(computer, relative, credential);
             }
         }
     }
