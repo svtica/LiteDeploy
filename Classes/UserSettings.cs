@@ -56,6 +56,11 @@ namespace LiteDeploy
         public String RemoteMethod = RemoteRunner.WinRm;
         /// <summary>Main window: the standalone deployments (file or command run through PsExec). Hidden by default.</summary>
         public bool ShowStandaloneDeployments = false;
+        /// <summary>
+        /// Started without the administrator token, LiteDeploy starts again elevated (one UAC prompt; refused:
+        /// it goes on unelevated). Needed to check or update this computer. Not for "/schedule".
+        /// </summary>
+        public bool StartElevated = false;
         /// <summary>Get the logs: extra folders, "label|folder under %windir%|newest files" separated by ';' (RemoteLogs.ParseExtraFolders). Empty: none.</summary>
         public String ExtraLogFolders = "";
         /// <summary>Tools > Web versions...: check the web versions every day at this time (HH:mm), while LiteDeploy is open. Empty: no daily check.</summary>

@@ -87,6 +87,7 @@ namespace LiteDeploy
             AutoUpADOnStartCheckBox.Checked = current.AutoUpdateAdOnStartup;
             checkUpdatesCheckBox.Checked = current.CheckUpdatesOnStartup;
             deploymentsCheckBox.Checked = current.ShowStandaloneDeployments;
+            elevatedCheckBox.Checked = current.StartElevated;
             themeCombo.SelectedIndex = Math.Max(0, Array.IndexOf(Themes, current.Theme));
             cacheBox.Text = current.UpdateCacheShare ?? "";
             sharedModulesBox.Text = current.SharedModulesFolder ?? "";
@@ -312,6 +313,7 @@ namespace LiteDeploy
             settings.AutoUpdateAdOnStartup = AutoUpADOnStartCheckBox.Checked;
             settings.CheckUpdatesOnStartup = checkUpdatesCheckBox.Checked;
             settings.ShowStandaloneDeployments = deploymentsCheckBox.Checked;
+            settings.StartElevated = elevatedCheckBox.Checked;
             bool languageChanged = settings.Language != UserSettings.Current.Language;
 
             try

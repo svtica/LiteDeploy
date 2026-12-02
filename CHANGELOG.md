@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- *App > Start as administrator*, also in *App > Options* (off by default): started without the
+  administrator token, LiteDeploy starts again elevated, after one UAC prompt (refused: it goes on
+  unelevated). Turned on from the menu, it offers to start again at once. Needed to check or update
+  the administrator's own computer. Not used by the scheduled runs.
+
+### Changed
+
+- The administrator's own computer, LiteDeploy not elevated: the run fails at once with a message
+  saying to check *Start as administrator* or to run LiteDeploy as administrator, before any copy
+  through its own `ADMIN$` (update modules, SIW, portable tools, logs), which failed with a bare
+  "Access is denied".
+
+### Removed
+
+- The UAC relay of 1.0.46 for the administrator's own computer: it covered the worker only (the
+  update modules were still copied through `ADMIN$` and refused), and its prompt, requested by a
+  hidden process, could stay minimized in the task bar.
+
 ## [1.0.46] - 2026-12-01
 
 ### Changed

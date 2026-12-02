@@ -66,12 +66,16 @@ namespace LiteDeploy
 
         /// <summary>
         /// Connects to \\computer\share with the credential (null: current user, nothing to do).
-        /// Throws a Win32Exception when no name of the computer can be connected.
+        /// Throws a Win32Exception when no name of the computer can be connected, an
+        /// InvalidOperationException when it is this computer and LiteDeploy is not elevated.
         /// </summary>
         public NetworkShare(string computer, string share, StoredCredential credential)
         {
             computer = (computer ?? "").Trim();
             Root = PathOf(computer, share);
+            // This computer, LiteDeploy not elevated: its own ADMIN$ refuses the copy ("Access is denied")
+            String notElevated = RemoteRunner.LocalNeedsElevation(computer);
+            if (notElevated != null) throw new InvalidOperationException(notElevated);
             if (credential == null) return;
 
             int error = Connect(Root, credential);

@@ -362,6 +362,31 @@ namespace LiteDeploy
             ApplyDeploymentsVisibility();
         }
 
+        // App > Start as administrator: the same setting as in App > Options
+        private void fileToolStripMenuItem_DropDownOpening(object sender, EventArgs e)
+        {
+            startElevatedToolStripMenuItem.Checked = UserSettings.Current.StartElevated;
+        }
+
+        private void startElevatedToolStripMenuItem_Click(object sender, EventArgs e)
+        {
+            UserSettings settings = UserSettings.Current.Clone();
+            settings.StartElevated = !settings.StartElevated;
+            try { UserSettings.Save(settings); }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, Localization.F("OptionsForm.SaveFailed", "The options could not be saved:\n{0}", ex.Message),
+                                Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
+            // Turned on while not elevated: offer to start again now
+            if (settings.StartElevated && !RemoteRunner.IsElevated()
+                && MessageBox.Show(this, Localization.T("MainForm.RestartElevatedNow", "Start LiteDeploy again as administrator now?"),
+                                   Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes
+                && Program.RestartElevated(new String[0]))
+                Close();
+        }
+
         // Standalone deployments (App > Options, hidden by default): Tools menu and actions of the grid
         void ApplyDeploymentsVisibility()
         {
