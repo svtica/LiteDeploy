@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.47] - 2026-12-01
+
 ### Added
 
 - *App > Start as administrator*, also in *App > Options* (off by default): started without the
