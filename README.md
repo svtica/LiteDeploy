@@ -133,12 +133,13 @@ them (and for the PsExec method of the software updates); it is asked for when t
     `%windir%\LiteDeploy\work`, then deletes the task and the file (leftovers of a stopped run
     are deleted at the next run). Needs WinRM on the computers. The administrator's own
     computer gets no WinRM session to itself: the worker is copied to its `%windir%\LiteDeploy`
-    and the same task is registered by the local PowerShell, which needs an administrator token.
-    LiteDeploy not run as administrator: that part (worker copy, task) starts elevated after one
-    Windows administrator prompt (UAC), and its output is relayed as usual; LiteDeploy itself and
-    its settings stay those of the Windows user. A refused prompt fails that computer only. A
-    scheduled update never shows the prompt: the computer fails with a message saying to run
-    LiteDeploy as administrator.
+    and the same task is registered by the local PowerShell. That computer needs LiteDeploy to run
+    as administrator, its update modules (copied through its own `ADMIN$`) too; otherwise it fails
+    at once with a message saying so. *App > Start as administrator* (also in *App > Options*):
+    started without the administrator token, LiteDeploy starts again elevated (one UAC prompt;
+    refused, it goes on unelevated). Not used by the scheduled runs (`/schedule`). An elevated
+    LiteDeploy does not see the network drives mapped in the unelevated session: give the shared
+    cache and modules folders as UNC paths, not drive letters.
   - **PsExec** (`-s -c -f`): the worker is copied and started by PsExec.
 - **Software catalog...** (*More* in the tool bar, *Tools* menu): every software kept up to date, winget packages
   and update modules (`%LOCALAPPDATA%\LiteDeploy\packages.txt`); search winget, add a module,

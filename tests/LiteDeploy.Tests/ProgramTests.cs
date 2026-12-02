@@ -30,6 +30,18 @@ namespace LiteDeploy.Tests
         }
 
         [TestMethod]
+        public void JoinArguments_KeepsEachArgument()
+        {
+            Assert.AreEqual("", Program.JoinArguments(new String[0]));
+            Assert.AreEqual("", Program.JoinArguments(null));
+            Assert.AreEqual("/schedule \"Night run\"", Program.JoinArguments(new[] { "/schedule", "Night run" }));
+            Assert.AreEqual("\"\"", Program.JoinArguments(new[] { "" }), "an empty argument is kept");
+            Assert.AreEqual(@"""C:\My Folder\\""", Program.JoinArguments(new[] { @"C:\My Folder\" }), "backslashes before the closing quote doubled");
+            Assert.AreEqual(@"""a\""b""", Program.JoinArguments(new[] { "a\"b" }), "inner quote escaped");
+            Assert.AreEqual(@"C:\Tools\x.txt", Program.JoinArguments(new[] { @"C:\Tools\x.txt" }), "no quotes needed");
+        }
+
+        [TestMethod]
         public void Classify_MsiQuietExeAndRefusals()
         {
             Assert.AreEqual(ProgramKind.Msi, Kind(new ProgramEntry { Key = Code, Name = "Example App", WindowsInstaller = true }));

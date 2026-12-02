@@ -169,6 +169,8 @@
   <translation key="DeployForm.openExecutable.Title">Choisir le fichier à exécuter</translation>
   <translation key="MainForm.openProcessConsoleToolStripMenuItem.Text">Rapports d'exécution</translation>
   <translation key="MainForm.optionsToolStripMenuItem1.Text">Options...</translation>
+  <translation key="MainForm.startElevatedToolStripMenuItem.Text">Démarrer en tant qu'administrateur</translation>
+  <translation key="MainForm.RestartElevatedNow">Redémarrer LiteDeploy en tant qu'administrateur maintenant ?</translation>
   <translation key="MainForm.pingAllToolStripMenuItem.Text">Ping</translation>
   <translation key="DeployForm.priority.Items.0">Basse</translation>
   <translation key="DeployForm.priority.Items.1">Inférieure à la normale</translation>
@@ -303,6 +305,7 @@
   <!-- Program -->
   <translation key="Program.PsExecMissing.Title">Fichier manquant</translation>
   <translation key="Program.PsExecDownload">PsExec (Microsoft Sysinternals) est introuvable.&#10;&#10;Télécharger PsExec64.exe depuis live.sysinternals.com maintenant ? Sa signature (Microsoft Corporation) est vérifiée avant toute utilisation. PsExec est soumis aux conditions de licence de Sysinternals.</translation>
+  <translation key="Program.RestartElevatedFailed">LiteDeploy n'a pas pu démarrer en tant qu'administrateur : {0}</translation>
   <translation key="Program.PsExecDownloadFailed">Impossible de télécharger PsExec : {0}</translation>
   <translation key="PsExecDownloader.BadSignature">Le fichier téléchargé n'est pas signé par Microsoft ({0}). Il a été supprimé.</translation>
   <!-- RemoteActions -->
@@ -596,6 +599,7 @@ ID TeamViewer : {8}</translation>
   <translation key="RemoteRunner.CopyFailed">Impossible de copier le worker dans {0} : {1}</translation>
   <translation key="RemoteRunner.ExitCode">code de sortie</translation>
   <translation key="RemoteRunner.PsExecFileNotFound">PsExec a copié le worker, mais Windows n'a pas pu le lancer (un antivirus retire souvent un exécutable déposé dans ADMIN$). Essayez la méthode WinRM (App &gt; Options).</translation>
+  <translation key="OptionsForm.elevatedCheckBox.Text">Démarrer en tant qu'administrateur (nécessaire pour vérifier ou mettre à jour cet ordinateur)</translation>
   <translation key="OptionsForm.deploymentsCheckBox.Text">Afficher les déploiements autonomes (fichier ou commande par PsExec)</translation>
   <translation key="DeployForm.PsExecNeeded">Les déploiements ont besoin de PsExec : téléchargez-le dans Outils &gt; Gérer les outils, ou placez PsExec.exe à côté de LiteDeploy.exe.</translation>
   <translation key="ComputerGrid.installItem.Text">Installer ou mettre à jour</translation>
@@ -938,8 +942,7 @@ Chaque fichier est refusé à moins que son SHA256 soit celui du manifeste winge
   <translation key="ComputerGrid.ProfileTipEmpty">{0} : aucun logiciel.</translation>
   <translation key="ComputerGrid.ProfileTipCount">{0} : {1} logiciel(s)</translation>
   <translation key="ComputerGrid.ProfileTipMore">... et {0} autre(s)</translation>
-  <translation key="RemoteRunner.ElevationRefused">Cet ordinateur demande d'accepter l'invite administrateur (UAC) ; ou lancez LiteDeploy en tant qu'administrateur.</translation>
-  <translation key="RemoteRunner.LocalNotElevated">{0} est cet ordinateur : lancez LiteDeploy en tant qu'administrateur pour le vérifier ou le mettre à jour (WinRM ne se connecte pas à son propre ordinateur).</translation>
+  <translation key="RemoteRunner.LocalNotElevated">{0} est cet ordinateur : LiteDeploy doit s'exécuter en tant qu'administrateur pour le vérifier ou le mettre à jour. Cochez Application &gt; Démarrer en tant qu'administrateur, ou lancez LiteDeploy avec Exécuter en tant qu'administrateur.</translation>
   <translation key="ComputerGrid.profileButton.ToolTipText">Les logiciels visés par Vérifier, Mettre à jour la sélection et Installer : cliquez pour choisir un autre profil</translation>
   <translation key="PackageListForm.ConfirmDeleteProfile">Supprimer le profil {0} ? Les logiciels restent dans le catalogue.</translation>
   <translation key="PackageListForm.ExportTitle">Exporter le catalogue des logiciels</translation>

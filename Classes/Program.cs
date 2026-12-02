@@ -5,10 +5,14 @@
 // Date:    2025-05-30
 // Purpose: Entry point: working folder, PsExec lookup (download offered when
 //          missing), main window; "/schedule <name>" runs a scheduled update
-//          without a window (Windows task of the scheduler).
+//          without a window (Windows task of the scheduler). With Start as
+//          administrator (App > Options), an unelevated start starts again
+//          elevated.
 // -----------------------------------------------------------------------------
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
+using System.Diagnostics;
 using System.Linq;
 using System.Windows.Forms;
 using System.IO;
@@ -46,6 +50,9 @@ namespace LiteDeploy
                 Environment.Exit(failed < 0 ? 1 : Math.Min(failed, 99));
             }
 
+            // Start as administrator: this instance ends once the elevated one has started
+            if (UserSettings.Current.StartElevated && RestartElevated(args)) return;
+
             // PsExec is optional: the software updates use WinRM by default. It is offered at start
             // only when something shown needs it (standalone deployments, or the PsExec method).
             if (PsExecLocator.Find(AppDomain.CurrentDomain.BaseDirectory) == null
@@ -76,6 +83,62 @@ namespace LiteDeploy
                 }
 #endif
             }
+        }
+
+        const int ERROR_CANCELLED = 1223;
+
+        /// <summary>
+        /// Not elevated: starts LiteDeploy again with the administrator token (UAC prompt) and the same
+        /// arguments. True when the elevated instance started; false when already elevated or the prompt
+        /// was refused (LiteDeploy goes on unelevated).
+        /// </summary>
+        internal static bool RestartElevated(string[] args)
+        {
+            if (RemoteRunner.IsElevated()) return false;
+            try
+            {
+                Process.Start(new ProcessStartInfo(Application.ExecutablePath, JoinArguments(args))
+                {
+                    UseShellExecute = true,
+                    Verb = "runas",
+                    WorkingDirectory = AppDomain.CurrentDomain.BaseDirectory
+                });
+                return true;
+            }
+            catch (Win32Exception ex) when (ex.NativeErrorCode == ERROR_CANCELLED)
+            {
+                return false;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(Localization.F("Program.RestartElevatedFailed", "LiteDeploy could not start as administrator: {0}", ex.Message),
+                                "LiteDeploy", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return false;
+            }
+        }
+
+        /// <summary>The arguments as one command line (Windows rules: quotes, backslashes before a quote). Unit-tested.</summary>
+        internal static string JoinArguments(string[] args)
+        {
+            return String.Join(" ", (args ?? new string[0]).Select(QuoteArgument));
+        }
+
+        static string QuoteArgument(string a)
+        {
+            a = a ?? "";
+            if (a.Length > 0 && a.IndexOfAny(new[] { ' ', '\t', '"' }) < 0) return a;
+            System.Text.StringBuilder sb = new System.Text.StringBuilder("\"");
+            int backslashes = 0;
+            foreach (char c in a)
+            {
+                if (c == '\\') { backslashes++; continue; }
+                if (c == '"') sb.Append('\\', backslashes * 2 + 1);
+                else sb.Append('\\', backslashes);
+                backslashes = 0;
+                sb.Append(c);
+            }
+            sb.Append('\\', backslashes * 2).Append('"');
+            return sb.ToString();
         }
 
         // PsExec missing: offer to download it from live.sysinternals.com. True when it is now available.

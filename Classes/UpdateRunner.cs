@@ -305,6 +305,9 @@ namespace LiteDeploy
             UpdateRunResult result = new UpdateRunResult();
             String missing = RemoteRunner.Prerequisite();
             if (missing != null) { result.Failure = missing; return result; }
+            // This computer, LiteDeploy not elevated: said at once (not "Access is denied" on the module copy)
+            String notElevated = RemoteRunner.LocalNeedsElevation(computer);
+            if (notElevated != null) { result.Failure = notElevated; return result; }
             StoredCredential credential;
             try { credential = UpdateCredential(); }
             catch (Exception ex) { result.Failure = ex.Message; return result; }

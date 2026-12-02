@@ -43,6 +43,7 @@ namespace LiteDeploy
             this.helpToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.optionsToolStripMenuItem1 = new System.Windows.Forms.ToolStripMenuItem();
             this.exitToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.startElevatedToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.addComputersToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.deployToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.pingAllToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
@@ -89,16 +90,24 @@ namespace LiteDeploy
             // 
             this.fileToolStripMenuItem.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] {
             this.optionsToolStripMenuItem1,
+            this.startElevatedToolStripMenuItem,
             this.toolStripSeparator1,
             this.exitToolStripMenuItem});
             this.fileToolStripMenuItem.Name = "fileToolStripMenuItem";
             this.fileToolStripMenuItem.Text = "App";
+            this.fileToolStripMenuItem.DropDownOpening += new System.EventHandler(this.fileToolStripMenuItem_DropDownOpening);
             // 
             // optionsToolStripMenuItem1
             // 
             this.optionsToolStripMenuItem1.Name = "optionsToolStripMenuItem1";
             this.optionsToolStripMenuItem1.Text = "Options...";
             this.optionsToolStripMenuItem1.Click += new System.EventHandler(this.optionsToolStripMenuItem1_Click);
+            // 
+            // startElevatedToolStripMenuItem
+            // 
+            this.startElevatedToolStripMenuItem.Name = "startElevatedToolStripMenuItem";
+            this.startElevatedToolStripMenuItem.Text = "Start as administrator";
+            this.startElevatedToolStripMenuItem.Click += new System.EventHandler(this.startElevatedToolStripMenuItem_Click);
             // 
             // toolStripSeparator1
             // 
@@ -327,6 +336,7 @@ namespace LiteDeploy
         private System.Windows.Forms.ToolStripMenuItem helpToolStripMenuItem;
         private System.Windows.Forms.ToolStripMenuItem optionsToolStripMenuItem1;
         private System.Windows.Forms.ToolStripMenuItem exitToolStripMenuItem;
+        private System.Windows.Forms.ToolStripMenuItem startElevatedToolStripMenuItem;
         private System.Windows.Forms.ToolStripMenuItem addComputersToolStripMenuItem;
         private System.Windows.Forms.ToolStripMenuItem deployToolStripMenuItem;
         private System.Windows.Forms.ToolStripMenuItem pingAllToolStripMenuItem;
