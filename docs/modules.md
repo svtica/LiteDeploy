@@ -376,6 +376,7 @@ programs carry no version and none of the deployment options.
 | `MsiOptions` | Extra MSI properties, from a fixed list only: `ENABLEOUTLOOKPLUGIN=true/false`, `INSTALLSECURITYKEYREDIRECTION=0/1`, `ADDLOCAL=ALL`, `REMOVE=f.DesktopShortcut` |
 | `AssignmentId` | **Secret.** Assignment ID of the Management Console (name of a credential of *Tools > Credentials*). Used on *Install* only |
 | `ServiceStartup` | `keep` (default), `auto`, `manual` or `disabled`: startup type of the `TeamViewer` service after an install or an update |
+| `ReplaceExeInstall` | `no` (default) or `yes`: *Update* replaces a TeamViewer installed by the EXE setup (see below) |
 
 - **Check**: the Uninstall entries (64 and 32-bit views) matching `DetectName`; none:
   `notinstalled` (the message names the other edition when it is installed); older than the
@@ -385,10 +386,17 @@ programs carry no version and none of the deployment options.
   `Publisher`; then `msiexec /i <msi> /qn /norestart` with `CUSTOMCONFIGID`, `SETTINGSFILE` and
   `MsiOptions` when set (a minor upgrade also gets `REINSTALL=ALL REINSTALLMODE=vomus`). Exit code 0,
   3010 or 1641, then the product must be found with the expected version; otherwise `error`, with
-  the MSI log kept. *Install* refuses a computer where the other edition is installed. *Update*
-  refuses a product installed by the EXE setup (an Uninstall entry that is not an MSI product code,
-  often a 32-bit installation in `Program Files (x86)`; the check says so): uninstall it, then
-  *Install*.
+  the MSI log kept. *Install* refuses a computer where the other edition is installed.
+- **EXE installation** (an Uninstall entry that is not an MSI product code, often a 32-bit
+  installation in `Program Files (x86)`; the check says so): the MSI cannot update it. With
+  `ReplaceExeInstall=no` (default), *Update* refuses it: uninstall it, then *Install*. With
+  `ReplaceExeInstall=yes`, *Update* replaces it: once the MSI is copied and its signature checked,
+  the `uninstall.exe` of the EXE installation (refused unless validly signed by `Publisher`) runs
+  with `/S`, the module waits until its Uninstall entry is gone (10 minutes at most), installs the
+  MSI and, with `AssignmentId`, assigns the device again, like *Install*. The settings of the EXE
+  installation are not kept: give them with `CustomConfigId` or `SettingsFile`. If the MSI then
+  fails, the computer is left without TeamViewer and the message starts with *EXE installation ...
+  removed, but*. Try it on a test computer first; a TeamViewer session open on the computer is cut.
 - **Custom module** (`CustomConfigId`): after every install and update the service is started if
   needed and `TeamViewer.exe customize --remove --id <id>` runs: it removes the customization in
   place, if any, and applies this one. It works whether or not the license applied the MSI property,
