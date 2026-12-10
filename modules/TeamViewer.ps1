@@ -13,6 +13,7 @@
 # Parameter: MsiOptions default= Extra MSI properties from a fixed list, e.g. ENABLEOUTLOOKPLUGIN=false REMOVE=f.DesktopShortcut
 # Parameter: AssignmentId secret default= Assignment ID of the Management Console (password of a stored credential), used on Install
 # Parameter: ServiceStartup default=keep values=keep|auto|manual|disabled Startup type of the TeamViewer service after an install or update: keep, auto, manual or disabled
+# Parameter: ReplaceExeInstall default=no values=no|yes yes: Update replaces a TeamViewer installed by the EXE setup (its signed uninstall.exe /S, then the MSI, then the assignment); no: Update refuses it
 <#
 .SYNOPSIS
     LiteDeploy update module: installs and updates TeamViewer (Host or full
@@ -42,10 +43,20 @@
     success; 3010 and 1641 success, restart needed; anything else error, with
     the MSI log kept. The product must then be found with the expected version.
     Install refuses a computer where the other edition is installed: remove it
-    first. Update refuses a product installed by the EXE setup (its Uninstall
+    first.
+
+    ReplaceExeInstall: a product installed by the EXE setup (its Uninstall
     entry is not an MSI product code, often a 32-bit installation in
-    Program Files (x86)): the module does not replace an EXE installation with
-    the MSI; uninstall it first, then Install.
+    Program Files (x86)) cannot be updated by the MSI. With no (default),
+    Update refuses it: uninstall it first, then Install. With yes, Update
+    replaces it: once the MSI is copied and its signature checked, the
+    uninstall.exe of the EXE installation (Authenticode signature Valid, signer
+    O=<Publisher>) runs with /S, the module waits until its Uninstall entry is
+    gone (10 minutes at most), then installs the MSI and, with AssignmentId,
+    assigns the device again, like Install. The settings of the EXE
+    installation are not kept: give them with CustomConfigId or SettingsFile.
+    If the MSI then fails, the computer is left without TeamViewer: the
+    message says so.
 
     CustomConfigId: given to the MSI (CUSTOMCONFIGID, applied by TeamViewer for
     the licenses that allow it), then, after every install and update,
@@ -181,6 +192,7 @@ function Get-UninstallEntries {
                             DisplayName     = [string]$key.GetValue('DisplayName')
                             DisplayVersion  = [string]$key.GetValue('DisplayVersion')
                             InstallLocation = [string]$key.GetValue('InstallLocation')
+                            UninstallString = [string]$key.GetValue('UninstallString')
                             Is32Bit         = ($view -eq [Microsoft.Win32.RegistryView]::Registry32)
                         }
                     } finally { $key.Close() }
@@ -358,6 +370,36 @@ function Get-TeamViewerExe($Entry) {
     throw 'TeamViewer.exe not found in the installation folder'
 }
 
+# True when the entry was written by the EXE setup (its key name is not an MSI product code)
+function Test-ExeInstallation($Entry) {
+    return ($Entry -and $Entry.KeyName -notmatch '^\{[0-9A-Fa-f-]{36}\}$')
+}
+
+# Removes a TeamViewer installed by the EXE setup: its uninstall.exe, signed by Publisher, with /S; then waits
+# until its Uninstall entry is gone (the uninstaller can return before it has finished)
+function Remove-ExeInstallation($Entry, [string] $Publisher) {
+    $exe = $null
+    $m = [regex]::Match([string]$Entry.UninstallString, '^\s*"?(?<p>[^"]+?\.exe)"?')
+    if ($m.Success) { $exe = $m.Groups['p'].Value.Trim() }
+    if (-not $exe -and $Entry.InstallLocation) { $exe = Join-Path $Entry.InstallLocation.Trim().Trim('"') 'uninstall.exe' }
+    if (-not $exe -or (Split-Path -Leaf $exe) -ne 'uninstall.exe' -or -not (Test-Path -LiteralPath $exe -PathType Leaf)) {
+        throw "uninstall.exe of the EXE installation not found (UninstallString: $($Entry.UninstallString))"
+    }
+    $refusal = Get-SignatureRefusal $exe $Publisher
+    if ($refusal) { throw "uninstall.exe of the EXE installation refused ($exe): $refusal" }
+    $code = Invoke-Program $exe '/S' 10
+    if ($code -ne 0) { throw "uninstall.exe of the EXE installation failed, exit code $code" }
+    $deadline = (Get-Date).AddMinutes(10)
+    do {
+        $left = @(Get-UninstallEntries | Where-Object { $_.KeyName -eq $Entry.KeyName -and $_.Is32Bit -eq $Entry.Is32Bit })
+        if ($left.Count -eq 0) { break }
+        Start-Sleep -Seconds 5
+    } while ((Get-Date) -lt $deadline)
+    if ($left.Count -gt 0) { throw "the EXE installation is still registered 10 minutes after uninstall.exe /S" }
+    # Its service and files may still be going away
+    Start-Sleep -Seconds 10
+}
+
 $work = Join-Path $env:windir 'LiteDeploy\work\TeamViewer'
 $local = $null
 $localSettings = $null
@@ -381,6 +423,9 @@ try {
     $customConfigId = Get-Param 'CustomConfigId'
     if ($customConfigId -and $customConfigId -notmatch '^[A-Za-z0-9]{1,32}$') { throw 'CustomConfigId must be letters and digits only' }
     $msiOptions = Get-MsiOptions (Get-Param 'MsiOptions')
+    $replaceExe = (Get-Param 'ReplaceExeInstall').ToLowerInvariant()
+    if (-not $replaceExe) { $replaceExe = 'no' }
+    if ($replaceExe -notin @('no', 'yes')) { throw "ReplaceExeInstall must be no or yes: $replaceExe" }
 
     $source = Resolve-CacheFile $file 'File'
     if (-not (Test-Path -LiteralPath $source -PathType Leaf)) { throw "MSI not found in the cache: $file" }
@@ -401,8 +446,11 @@ try {
         else {
             $notes = @()
             if ($Action -eq 'Install') { $notes += 'Already installed' }
-            if ($installed.KeyName -notmatch '^\{[0-9A-Fa-f-]{36}\}$') {
-                $notes += "installed by the EXE setup$(if ($installed.Is32Bit) { ' (32-bit)' }): uninstall it before the MSI can update it"
+            if (Test-ExeInstallation $installed) {
+                $bits = if ($installed.Is32Bit) { ' (32-bit)' } else { '' }
+                $exeNote = if ($replaceExe -eq 'yes') { "installed by the EXE setup${bits}: Update replaces it with the MSI (ReplaceExeInstall)" }
+                           else { "installed by the EXE setup${bits}: set ReplaceExeInstall=yes, or uninstall it first, then Install" }
+                $notes += $exeNote
             }
             $text = if ($notes.Count -gt 0) { $notes -join '; ' } else { $null }
             if ($outdated) { Write-LiteDeployResult 'outdated' $installedVersion $target $text }
@@ -415,9 +463,14 @@ try {
         $other = Get-Installed $otherName
         if ($other) { throw "Install of TeamViewer $edition refused: $otherName $($other.DisplayVersion) is installed, remove it first" }
     }
-    if ($installed -and $installed.KeyName -notmatch '^\{[0-9A-Fa-f-]{36}\}$') {
+    $exeToReplace = $null
+    if (Test-ExeInstallation $installed) {
         $where = if ($installed.InstallLocation) { " in $($installed.InstallLocation)" } elseif ($installed.Is32Bit) { ' (32-bit)' } else { '' }
-        throw "TeamViewer $edition $installedVersion was installed by the EXE setup$where; this module does not replace it with the MSI: uninstall it first, then Install"
+        if ($replaceExe -ne 'yes') {
+            throw "TeamViewer $edition $installedVersion was installed by the EXE setup$where; this module does not replace it with the MSI: set ReplaceExeInstall=yes, or uninstall it first, then Install"
+        }
+        # Removed below, once the MSI is copied and its signature checked
+        $exeToReplace = $installed
     }
     $startupBefore = if ($installed) { Get-StartupType } else { $null }
 
@@ -443,6 +496,14 @@ try {
     }
     if ($msiOptions) { $properties += " $msiOptions" }
 
+    # The MSI is ready: the EXE installation can go
+    $replaced = ''
+    if ($exeToReplace) {
+        Remove-ExeInstallation $exeToReplace $publisher
+        $replaced = "EXE installation $installedVersion removed"
+        $installed = $null
+    }
+
     $log = Join-Path $work "$instance.log"
     $msiCode = Get-MsiProperty $local 'ProductCode'
     $minor = if ($installed -and $msiCode -and $installed.KeyName -eq $msiCode) { ' REINSTALL=ALL REINSTALLMODE=vomus' } else { '' }
@@ -452,12 +513,14 @@ try {
     $restart = ($code -eq 3010 -or $code -eq 1641)
     $now = Get-Installed $detectName
     $nowVersion = if ($now) { $now.DisplayVersion } else { $null }
+    # After a replacement, a failure leaves the computer without TeamViewer: say so first
+    $lead = if ($replaced) { "$replaced, but " } else { '' }
     if ($code -ne 0 -and -not $restart) {
-        Write-LiteDeployResult 'error' $nowVersion $target "MSI of TeamViewer $edition failed, exit code $code (log: $log)"
+        Write-LiteDeployResult 'error' $nowVersion $target "${lead}MSI of TeamViewer $edition failed, exit code $code (log: $log)"
         exit 1
     }
     if (-not $now) {
-        Write-LiteDeployResult 'error' $null $target "MSI finished (exit code $code) but TeamViewer $edition is not found (check DetectName)"
+        Write-LiteDeployResult 'error' $null $target "${lead}MSI finished (exit code $code) but TeamViewer $edition is not found (check DetectName)"
         exit 1
     }
     if (Test-Outdated $now $target) {
@@ -466,7 +529,9 @@ try {
     }
     Remove-Item -LiteralPath $log -Force -ErrorAction SilentlyContinue
     $verb = if ($installed) { 'Updated' } else { 'Installed' }
-    $notes = @("$verb TeamViewer $edition $nowVersion")
+    $notes = @()
+    if ($replaced) { $notes += $replaced }
+    $notes += "$verb TeamViewer $edition $nowVersion"
 
     $failed = $false
     # Custom module: applied again after every install and update (removes the one in place first)
@@ -476,9 +541,9 @@ try {
         else { $notes += "customization $customConfigId applied" }
     }
 
-    # Assignment to the company (Install only: an updated device keeps its assignment)
+    # Assignment to the company (Install, or Update that replaced an EXE installation: an updated device keeps its assignment)
     $assignmentId = Get-Param 'AssignmentId'
-    if ($Action -eq 'Install' -and $assignmentId) {
+    if (($Action -eq 'Install' -or $replaced) -and $assignmentId) {
         Start-TeamViewerService
         $exe = Get-TeamViewerExe $now
         $assignCode = Invoke-Program $exe "assignment --id $assignmentId --retries=3 --timeout=120" 5

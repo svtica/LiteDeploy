@@ -600,13 +600,16 @@ namespace LiteDeploy.Tests
             Assert.IsNotNull(m);
             Assert.IsTrue(m.Instances, "one row per edition (Host, Full)");
             CollectionAssert.AreEqual(new[] { "TeamViewer", "TeamViewer_Desktop" }, m.Processes);
-            CollectionAssert.AreEqual(new[] { "File", "Edition", "DetectName", "Version", "Publisher", "CustomConfigId", "SettingsFile", "MsiOptions", "AssignmentId", "ServiceStartup" },
+            CollectionAssert.AreEqual(new[] { "File", "Edition", "DetectName", "Version", "Publisher", "CustomConfigId", "SettingsFile", "MsiOptions", "AssignmentId", "ServiceStartup", "ReplaceExeInstall" },
                 m.Parameters.Select(p => p.Name).ToArray());
             CollectionAssert.AreEqual(new[] { "File" }, m.Parameters.Where(p => p.Required).Select(p => p.Name).ToArray());
             // The assignment ID is the only secret: never in a catalog, never in the output
             CollectionAssert.AreEqual(new[] { "AssignmentId" }, m.Parameters.Where(p => p.Secret).Select(p => p.Name).ToArray());
             Assert.AreEqual("TeamViewer Germany GmbH", m.Parameters.First(p => p.Name == "Publisher").Default);
             Assert.AreEqual("keep", m.Parameters.First(p => p.Name == "ServiceStartup").Default);
+            // An EXE installation is replaced only when asked, and its uninstaller is checked like the MSI
+            Assert.AreEqual("no", m.Parameters.First(p => p.Name == "ReplaceExeInstall").Default);
+            CollectionAssert.AreEqual(new[] { "no", "yes" }, m.Parameters.First(p => p.Name == "ReplaceExeInstall").Values);
             string[] header = File.ReadLines(path).Take(ModuleParameters.HeaderLineCount).Select(l => l.Trim()).ToArray();
             CollectionAssert.Contains(header, "# Install: yes");
             string text = File.ReadAllText(path);
@@ -614,6 +617,9 @@ namespace LiteDeploy.Tests
             Assert.IsFalse(text.Contains("Write-Host"), "no output besides the result line");
             StringAssert.Contains(text, @"Join-Path $env:windir 'LiteDeploy\work\TeamViewer'", "work folder under %windir%");
             StringAssert.Contains(text, "Get-SignatureRefusal $local $publisher", "the MSI is checked before it runs");
+            StringAssert.Contains(text, "Get-SignatureRefusal $exe $Publisher", "uninstall.exe of an EXE installation is checked before it runs");
+            Assert.IsTrue(text.IndexOf("Remove-ExeInstallation $exeToReplace", StringComparison.Ordinal) > text.IndexOf("Get-SignatureRefusal $local $publisher", StringComparison.Ordinal),
+                "the EXE installation is removed only once the MSI is checked");
         }
 
         [TestMethod]
