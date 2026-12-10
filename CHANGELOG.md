@@ -7,14 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.50] - 2026-12-10
+
 ### Added
 
 - Module `TeamViewer`: parameter `ReplaceExeInstall` (`no` by default). With `yes`, *Update*
   replaces a TeamViewer installed by the EXE setup: its signed `uninstall.exe /S`, then the MSI,
   then the assignment (`AssignmentId`). With `no`, the message of *Check* and *Update* now names the
   parameter.
-
-## [1.0.49] - 2026-12-10
 
 ### Changed
 
