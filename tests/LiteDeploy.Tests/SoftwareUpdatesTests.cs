@@ -726,18 +726,26 @@ namespace LiteDeploy.Tests
         }
 
         [TestMethod]
-        public void Install_ModuleHeader_OnlyTheFirst20Lines()
+        public void Install_ModuleHeader_OnlyTheHeaderLines()
         {
             string path = Path.GetTempFileName();
             try
             {
+                // Last line of the header: read
                 List<string> lines = new List<string> { "# LiteDeploy-Module" };
-                lines.AddRange(Enumerable.Repeat("# filler", 19));
+                lines.AddRange(Enumerable.Repeat("# filler", ModuleParameters.HeaderLineCount - 2));
                 lines.Add("# Install: yes");
                 File.WriteAllLines(path, lines);
                 UpdateModule m = UpdateModules.Read(path);
                 Assert.IsNotNull(m);
-                Assert.IsFalse(m.Install, "line 21 is not part of the header");
+                Assert.IsTrue(m.Install, "line " + ModuleParameters.HeaderLineCount + " is part of the header");
+
+                // First line after the header: ignored
+                lines.Insert(1, "# filler");
+                File.WriteAllLines(path, lines);
+                m = UpdateModules.Read(path);
+                Assert.IsNotNull(m);
+                Assert.IsFalse(m.Install, "line " + (ModuleParameters.HeaderLineCount + 1) + " is not part of the header");
             }
             finally { File.Delete(path); }
         }
