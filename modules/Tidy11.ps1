@@ -1,27 +1,27 @@
 # LiteDeploy-Module
 # Label: Tidy11 - Windows 11 baseline (Copilot, Recall, agents, telemetry, ads)
 # Processes:
-# Parameter: Mode default=Apply values=Apply|Revert Apply: enforce the selected settings; Revert: remove them
-# Parameter: Preset default=Safe values=Safe|Full|AIOnly Defaults of the settings below: Safe (every setting but package removal), Full (Safe + package removal) or AIOnly (Copilot and AI settings only)
-# Parameter: RemoveCopilotApp default=default values=default|yes|no Microsoft policy that uninstalls the Copilot app once (not undone by Revert)
-# Parameter: PaintAI default=default values=default|yes|no AI in Paint (Cocreator, Image Creator, generative fill and erase, background removal)
-# Parameter: NotepadAI default=default values=default|yes|no AI in Notepad (Copilot, rewrite, summarize)
-# Parameter: EdgeAI default=default values=default|yes|no Copilot in Edge (sidebar, page context, Compose, AI history search and themes)
-# Parameter: OfficeCopilot default=default values=default|yes|no Copilot off in the Microsoft 365 apps
-# Parameter: Telemetry default=default values=default|yes|no Lowest telemetry level, DiagTrack and dmwappushservice disabled, telemetry tasks disabled
-# Parameter: ErrorReporting default=default values=default|yes|no Windows Error Reporting disabled
-# Parameter: Ads default=default values=default|yes|no Spotlight, suggestions, consumer content, advertising ID, Start recommendations
-# Parameter: ActivityHistory default=default values=default|yes|no Activity history not collected nor uploaded
-# Parameter: Location default=default values=default|yes|no Location services disabled (the automatic time zone stops working)
-# Parameter: Widgets default=default values=default|yes|no Widgets (news and interests) disabled
-# Parameter: WebSearch default=default values=default|yes|no No Bing web results nor suggestions in the Start search
-# Parameter: ContextMenu default=default values=default|yes|no Classic (full) right-click menu of File Explorer
-# Parameter: EdgeTweaks default=default values=default|yes|no Edge: no first-run pages, no startup boost, no background mode
-# Parameter: OfficeTelemetry default=default values=default|yes|no Microsoft 365 apps telemetry off (connected experiences are kept)
-# Parameter: Xbox default=default values=default|yes|no Xbox Live services disabled (XboxGipSvc kept: other game controllers use it)
-# Parameter: GameDVR default=default values=default|yes|no Game Bar recording (Game DVR) disabled
-# Parameter: RemoveAIPackages default=default values=default|yes|no Uninstall the Copilot and Microsoft 365 Copilot apps, remove the Recall optional feature (not undone by Revert)
-# Parameter: RemoveConsumerApps default=default values=default|yes|no Uninstall consumer apps: Bing News and Weather, Solitaire, Clipchamp, personal Teams, Tips... (not undone by Revert)
+# Parameter: Mode default=Apply values=Apply|Revert Apply: enforce the settings set to yes; Revert: remove what they set
+# Parameter: Preset default=Safe values=Safe|Full|AIOnly Answer of every setting left at preset: Safe (yes to all but package removal), Full (yes to all) or AIOnly (yes to the Copilot and AI settings only)
+# Parameter: RemoveCopilotApp default=preset values=preset|yes|no yes: set the Microsoft policy that uninstalls the Copilot app once (not undone by Revert)
+# Parameter: PaintAI default=preset values=preset|yes|no yes: turn off AI in Paint (Cocreator, Image Creator, generative fill and erase, background removal)
+# Parameter: NotepadAI default=preset values=preset|yes|no yes: turn off AI in Notepad (Copilot, rewrite, summarize)
+# Parameter: EdgeAI default=preset values=preset|yes|no yes: turn off Copilot in Edge (sidebar, page context, Compose, AI history search and themes)
+# Parameter: OfficeCopilot default=preset values=preset|yes|no yes: turn off Copilot in the Microsoft 365 apps
+# Parameter: Telemetry default=preset values=preset|yes|no yes: lowest telemetry level, disable DiagTrack, dmwappushservice and the telemetry tasks
+# Parameter: ErrorReporting default=preset values=preset|yes|no yes: turn off Windows Error Reporting
+# Parameter: Ads default=preset values=preset|yes|no yes: turn off Spotlight, suggestions, consumer content, advertising ID and Start recommendations
+# Parameter: ActivityHistory default=preset values=preset|yes|no yes: stop collecting and uploading the activity history
+# Parameter: Location default=preset values=preset|yes|no yes: turn off location services (the automatic time zone stops working)
+# Parameter: Widgets default=preset values=preset|yes|no yes: turn off Widgets (news and interests)
+# Parameter: WebSearch default=preset values=preset|yes|no yes: remove Bing web results and suggestions from the Start search
+# Parameter: ContextMenu default=preset values=preset|yes|no yes: bring back the classic (full) right-click menu of File Explorer
+# Parameter: EdgeTweaks default=preset values=preset|yes|no yes: Edge without first-run pages, startup boost and background mode
+# Parameter: OfficeTelemetry default=preset values=preset|yes|no yes: turn off the telemetry of the Microsoft 365 apps (connected experiences kept)
+# Parameter: Xbox default=preset values=preset|yes|no yes: disable the Xbox Live services (XboxGipSvc kept: other game controllers use it)
+# Parameter: GameDVR default=preset values=preset|yes|no yes: turn off Game Bar recording (Game DVR)
+# Parameter: RemoveAIPackages default=preset values=preset|yes|no yes: uninstall the Copilot and Microsoft 365 Copilot apps, remove the Recall optional feature (not undone by Revert)
+# Parameter: RemoveConsumerApps default=preset values=preset|yes|no yes: uninstall consumer apps: Bing News and Weather, Solitaire, Clipchamp, personal Teams, Tips... (not undone by Revert)
 # Parameter: ExtraPackages default= Other app packages to uninstall, names separated by ; (a * at the end matches the start of the name); system packages are refused
 <#
 .SYNOPSIS
@@ -39,8 +39,8 @@
     agent workspaces and agent connectors, generative AI access of the apps,
     Copilot taskbar button and Ask Copilot menu, typing and inking data.
 
-    Preset gives the default of every other setting; a setting set to yes or
-    no overrides it:
+    Every other setting is preset (the answer of Preset), yes (applied) or
+    no (left alone); Preset gives the answer of the settings left at preset:
         Safe    every setting on (corporate workstations: gaming included),
                 except RemoveAIPackages and RemoveConsumerApps
         Full    every setting on, package removal included
@@ -133,10 +133,11 @@ $presetKey = @($presetSettings.Keys | Where-Object { $_ -eq $preset })[0]   # ca
 function Get-Setting([string] $Name) {
     $v = [Environment]::GetEnvironmentVariable("LITEDEPLOY_PARAM_$Name")
     if ($v) { $v = $v.Trim() }
-    if (-not $v -or $v -match '^(?i)default$') { return ($presetSettings[$presetKey] -contains $Name) }
+    # preset (or empty): the answer of the preset; "default" is still read (module 1.0.48)
+    if (-not $v -or $v -match '^(?i)(preset|default)$') { return ($presetSettings[$presetKey] -contains $Name) }
     if ($v -match '^(?i)(yes|y|true|1|oui|o)$') { return $true }
     if ($v -match '^(?i)(no|n|false|0|non)$') { return $false }
-    throw "Parameter ${Name}: '$v' is not default, yes or no"
+    throw "Parameter ${Name}: '$v' is not preset, yes or no"
 }
 
 $on = @{}

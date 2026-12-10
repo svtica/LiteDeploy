@@ -542,7 +542,7 @@ namespace LiteDeploy.Tests
             Assert.AreEqual("Safe", tidy.Parameters.First(p => p.Name == "Preset").Default);
             CollectionAssert.AreEqual(new[] { "Safe", "Full", "AIOnly" }, tidy.Parameters.First(p => p.Name == "Preset").Values);
             Assert.IsTrue(tidy.Parameters.Where(p => settings.Contains(p.Name))
-                .All(p => p.Default == "default" && p.Values.SequenceEqual(new[] { "default", "yes", "no" })), "settings follow the preset by default");
+                .All(p => p.Default == "preset" && p.Values.SequenceEqual(new[] { "preset", "yes", "no" })), "settings follow the preset by default");
             // The script knows the same settings (no typo between the header and $on)
             string text = File.ReadAllText(Path.Combine(RepoRoot(), "modules", "Tidy11.ps1"));
             foreach (string name in settings)

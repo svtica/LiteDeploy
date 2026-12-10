@@ -28,8 +28,9 @@ configuration vise les postes de travail.
 
 ## Préréglages et réglages
 
-Chaque réglage vaut `default` (la valeur du préréglage), `yes` ou `no`. `Mode` et `Preset` sont
-des listes.
+Chaque réglage vaut `preset` (la réponse du préréglage, par défaut), `yes` (appliqué) ou `no` (laissé
+tel quel : le module n'y touche pas). Chaque description dit ce que fait `yes`. `Mode` et `Preset` sont des
+listes. La valeur `default` de la version 1.0.48 est encore lue comme `preset`.
 
 | Préréglage | Réglages actifs |
 |---|---|
@@ -148,7 +149,7 @@ ou utiliser *REVERT* de la GUI de Tidy11 pour cette catégorie sur un ordinateur
 | Message | Signification |
 |---|---|
 | `Parameter ExtraPackages: '...' is refused, it can match protected packages` | Un nom ou un motif de `ExtraPackages` recoupe un paquet protégé : indiquer le nom exact du paquet à retirer |
-| `Parameter ...: '...' is not default, yes or no` | Valeur tapée à la main dans les réglages : la choisir dans la liste |
+| `Parameter ...: '...' is not preset, yes or no` | Valeur tapée à la main dans les réglages : la choisir dans la liste |
 | `Baseline applied, but N setting(s) still differ` | Une valeur n'a pas pu être écrite (politique imposée par une GPO avec une autre valeur, protection contre les falsifications, paquet en cours d'utilisation) : la liste les nomme ; une GPO l'emporte à son prochain rafraîchissement |
 | `package:<Nom>` après un *Update* | Le paquet n'a pas pu être retiré pour tous les usagers (usager connecté qui l'utilise, paquet marqué comme faisant partie de Windows) ; l'avertissement donne la raison |
 | `Default profile not loaded` | La ruche du profil par défaut est utilisée ou absente ; les nouveaux profils ne recevront les valeurs usager qu'à une exécution ultérieure |

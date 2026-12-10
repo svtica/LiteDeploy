@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- *Parameters...* of a module: a list of values is as wide as its longest value, and the descriptions
+  wrap beside it (a long description no longer squeezes the lists and boxes).
+- Module `Tidy11`: the settings are `preset`, `yes` or `no` (`default` of 1.0.48 still read as
+  `preset`); each description says what `yes` does.
+
 ## [1.0.48] - 2026-12-10
 
 ### Added

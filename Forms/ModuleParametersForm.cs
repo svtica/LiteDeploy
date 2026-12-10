@@ -33,6 +33,10 @@ namespace LiteDeploy
         readonly Button cancelButton = new Button();
         // Value control of each parameter: TextBox (plain) or ComboBox (credential)
         readonly Dictionary<String, Control> editors = new Dictionary<String, Control>(StringComparer.OrdinalIgnoreCase);
+        // Name and description labels, and the lists of values (sized to their items, not to the row)
+        readonly List<Label> nameLabels = new List<Label>();
+        readonly List<Label> helpLabels = new List<Label>();
+        readonly List<ComboBox> valueLists = new List<ComboBox>();
 
         // Key of the values: "Name", or "Name/Instance" for an instance of the module
         readonly String key;
@@ -69,6 +73,7 @@ namespace LiteDeploy
             table.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             table.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
             BuildRows();
+            table.SizeChanged += (s, e) => FitHelpLabels();
 
             okButton.Text = "OK";
             okButton.SetBounds(452, 345, 75, 25);
@@ -118,8 +123,9 @@ namespace LiteDeploy
                 }
                 else if (p.Values.Length > 0)
                 {
-                    ComboBox combo = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Dock = DockStyle.Fill };
+                    ComboBox combo = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Anchor = AnchorStyles.Left };
                     FillValues(combo, p, current == null ? null : current.Value);
+                    valueLists.Add(combo);
                     editor = combo;
                 }
                 else if (p.Files != null)
@@ -150,10 +156,44 @@ namespace LiteDeploy
                 table.Controls.Add(name, 0, row);
                 table.Controls.Add(editor, 1, row);
                 if (add != null) table.Controls.Add(add, 2, row);
+                // Not spanned over the button column: a long description would widen that AutoSize column and
+                // leave the value column almost no width. Its width is set by FitHelpLabels (wrapped text).
                 table.Controls.Add(help, 1, row + 1);
-                table.SetColumnSpan(help, 2);
+                nameLabels.Add(name);
+                helpLabels.Add(help);
                 row += 2;
             }
+        }
+
+        protected override void OnLoad(EventArgs e)
+        {
+            base.OnLoad(e);
+            // After Theme.Apply: the font of the theme is the one measured
+            foreach (ComboBox combo in valueLists) FitToItems(combo);
+            FitHelpLabels();
+        }
+
+        // A list of values as wide as its longest item (not the whole row); its drop-down as well
+        static void FitToItems(ComboBox combo)
+        {
+            int text = 0;
+            foreach (object item in combo.Items)
+                text = Math.Max(text, TextRenderer.MeasureText(item.ToString(), combo.Font).Width);
+            int width = Math.Max(100, text + SystemInformation.VerticalScrollBarWidth + 12);
+            combo.Width = width;
+            combo.DropDownWidth = width;
+        }
+
+        // Descriptions wrapped to the width left by the name column (and the vertical scroll bar)
+        void FitHelpLabels()
+        {
+            if (helpLabels.Count == 0) return;
+            int names = nameLabels.Count == 0 ? 0 : nameLabels.Max(l => l.PreferredWidth + l.Margin.Horizontal);
+            int width = Math.Max(150, table.ClientSize.Width - names - SystemInformation.VerticalScrollBarWidth - 12);
+            table.SuspendLayout();
+            foreach (Label help in helpLabels)
+                if (help.MaximumSize.Width != width) help.MaximumSize = new Size(width, 0);
+            table.ResumeLayout();
         }
 
         // The list of credentials, with "(none)" first; a credential that no longer exists is shown and flagged
