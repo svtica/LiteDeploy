@@ -27,7 +27,9 @@ baseline is meant for workstations.
 
 ## Presets and settings
 
-Every setting is `default` (the value of `Preset`), `yes` or `no`. `Mode` and `Preset` are lists.
+Every setting is `preset` (the answer of `Preset`, the default), `yes` (applied) or `no` (left alone:
+the module does not touch it). Each description says what `yes` does. `Mode` and `Preset` are lists.
+The value `default` of version 1.0.48 is still read as `preset`.
 
 | Preset | Settings on |
 |---|---|
@@ -139,7 +141,7 @@ for that category on one computer.
 | Message | Meaning |
 |---|---|
 | `Parameter ExtraPackages: '...' is refused, it can match protected packages` | A name or a pattern of `ExtraPackages` overlaps a protected package: use the exact name of the package to remove |
-| `Parameter ...: '...' is not default, yes or no` | Value typed by hand in the settings: choose one from the list |
+| `Parameter ...: '...' is not preset, yes or no` | Value typed by hand in the settings: choose one from the list |
 | `Baseline applied, but N setting(s) still differ` | A value could not be written (policy enforced by a GPO with other values, Tamper Protection, a package in use): the list names them; a GPO wins at its next refresh |
 | `package:<Name>` after an *Update* | The package could not be removed for every user (signed-in user using it, package marked as part of Windows); the warning gives the reason |
 | `Default profile not loaded` | The Default profile hive is in use or missing; new profiles will not get the user values until a later run |
