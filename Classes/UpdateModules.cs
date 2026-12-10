@@ -157,7 +157,7 @@ namespace LiteDeploy
         {
             try
             {
-                return Parse(System.IO.Path.GetFileNameWithoutExtension(path), File.ReadLines(path).Take(20), path);
+                return Parse(System.IO.Path.GetFileNameWithoutExtension(path), File.ReadLines(path).Take(ModuleParameters.HeaderLineCount), path);
             }
             catch (IOException) { return null; }
             catch (UnauthorizedAccessException) { return null; }

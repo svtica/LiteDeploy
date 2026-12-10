@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Update module `Tidy11`: Windows 11 workstation baseline of the Tidy11 project, checked on 24H2,
+  25H2 and 26H1. Always: Copilot, Recall, Click to Do, Settings agent, agent workspaces and
+  connectors. Settings: Copilot app removal policy, AI in Paint, Notepad and Edge, Microsoft 365
+  Copilot, telemetry, error reporting, ads, activity history, location, Widgets, web search, classic
+  context menu, Edge tweaks, Microsoft 365 telemetry, Xbox services, Game DVR, removal of the AI app
+  packages and of the Recall feature, removal of consumer apps, other packages (`ExtraPackages`,
+  protected packages refused). `Preset` (`Safe`: every setting but package removal, for corporate
+  workstations; `Full`: everything; `AIOnly`) gives the default of each setting, `yes` or `no`
+  overrides it. `Mode=Revert` removes the values (packages are not reinstalled). Documentation in
+  English and French: docs/modules/Tidy11.md, docs/modules/Tidy11.fr.md.
+
+### Changed
+
+- Module header: LiteDeploy and the worker read the first 40 lines of a module script (20 before),
+  so a module can declare more parameters. A module whose header goes past line 20 needs this
+  version: an earlier LiteDeploy does not see its later lines (parameters left at their default).
+
 ## [1.0.47] - 2026-12-01
 
 ### Added

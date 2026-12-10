@@ -39,6 +39,8 @@ namespace LiteDeploy
     {
         /// <summary>Header key: "# Parameter: Name [secret] [default=value] [values=a|b] [files=Folder/*.ext] description".</summary>
         public const string HeaderKey = "Parameter";
+        /// <summary>Lines of a module script read as its header (marker, label, processes, install, parameters...).</summary>
+        public const int HeaderLineCount = 40;
         /// <summary>Environment variable of a parameter for the module process: LITEDEPLOY_PARAM_Name.</summary>
         public const string EnvironmentPrefix = "LITEDEPLOY_PARAM_";
         /// <summary>Parameter file of a module: &lt;Name&gt;.params next to &lt;Name&gt;.ps1.</summary>

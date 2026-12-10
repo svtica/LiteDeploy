@@ -340,7 +340,8 @@ Actions of the grid (checked computers, else the selected ones):
   `TeamsBootstrapper`, `PSGalleryModule` (PowerShell Gallery modules for the machine, one
   instance per module, refused unless signed by the expected publisher), `TeamViewer` (Host or
   full client from its MSI, with the custom module, settings file, account assignment and service
-  startup type of the site). A team's own modules can
+  startup type of the site), `Tidy11` (Windows 11 baseline: Copilot, Recall, agentic features,
+  telemetry, ads; presets Safe, Full or AIOnly with per-setting overrides, optional app package removal; Apply or Revert; see [docs/modules/Tidy11.md](docs/modules/Tidy11.md)). A team's own modules can
   live in a shared modules folder (same options).
 - **PowerShell**: PowerShell 7 is kept up to date by the `PowerShell7` module (MSI for the
   machine, latest 7.6 LTS release, signed by Microsoft; `pwsh` closed before the install), not by

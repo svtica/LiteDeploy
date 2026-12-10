@@ -58,7 +58,7 @@ the old list: edit the *Processes to close* column, or remove the row and add th
 | Shared modules folder (*App > Options > Software updates*), usually a network share | Modules of your IT team, used by the LiteDeploy of every administrator (same name: wins over the shipped one) |
 | `%LOCALAPPDATA%\LiteDeploy\modules\` | Your own modules (same name: yours wins over the shared and the shipped ones) |
 
-A file is a module when one of its first 20 lines is `# LiteDeploy-Module`. Its name (file
+A file is a module when one of its first 40 lines (its header) is `# LiteDeploy-Module`. Its name (file
 name without `.ps1`) has letters, digits and `. - _` only.
 
 When the shared folder cannot be reached (offline, no access), its modules are not listed and
@@ -94,6 +94,7 @@ Most of them come from an earlier in-house update script:
 | `PrinterDrivers` | Printer drivers listed in the shared cache (`<cache>\PrinterDrivers\drivers.csv`) | Check: every listed driver installed (`Get-PrinterDriver`), else `outdated` with the number missing; `error` without a cache or a readable list. Update: copies the package of each missing driver to `%windir%\LiteDeploy\work\PrinterDrivers`, refuses it unless its catalog (`.cat`) has a valid Authenticode signature, `pnputil /add-driver`, `Add-PrinterDriver`. No process closed, no printer created |
 | `TeamViewer` | TeamViewer Host or full client installed for the machine from its MSI in the shared cache, one instance per edition (see *TeamViewer*) | Check: Uninstall entry `TeamViewer Host` (or `TeamViewer`, or `DetectName`) against the `ProductVersion` of the MSI of the cache (or `Version`); Update/Install: MSI signed by TeamViewer Germany GmbH, `msiexec /i /qn /norestart` with the optional `CUSTOMCONFIGID`, `SETTINGSFILE` (`.tvopt` of the cache) and a fixed list of MSI options; on Install, account assignment with a secret assignment ID; startup type of the service set afterwards (`ServiceStartup`). Closes `TeamViewer` and `TeamViewer_Desktop` before an update |
 | `TeamsBootstrapper` | New Microsoft Teams provisioned for all users (`MSTeams` package) | Check: provisioned version against the offline package of the cache (`<cache>\Teams\MSTeams-x64.msix`) when there is one; `notinstalled` when Teams is not provisioned. Update: `teamsbootstrapper.exe` from the cache or from Microsoft's documented link, signed by Microsoft Corporation, run with `-p` (or `-p -o <msix>` with the offline package, also signed by Microsoft); its JSON output must say `success`. Closes `ms-teams` |
+| `Tidy11` | Windows 11 workstation baseline of the [Tidy11](https://github.com/svtica/Tidy11) project: Copilot, Recall, agentic features, AI in Paint / Notepad / Edge / Microsoft 365, telemetry, ads, web search, Xbox; optional removal of AI and consumer app packages (see [Tidy11](modules/Tidy11.md)) | Check: machine policies, services, user values of the loaded user hives, packages to remove, against the preset (`Safe`, `Full`, `AIOnly`) and the per-setting overrides; `outdated` with the differences. Update: writes them (HKLM, loaded user hives, Default profile), disables services and tasks, removes the packages, checks again (3010 when the Recall feature asks for a restart). `Mode=Revert` removes the values (packages are not reinstalled). No process closed |
 
 `CachedInstaller`, `MsixProvision`, `PrinterDrivers`, `PSGalleryModule`, `TeamsBootstrapper` and `TeamViewer` are generic: their content comes from the
 shared installer cache or from their parameters (see below), nothing in the module is specific to an organisation. Like every
@@ -547,6 +548,17 @@ and the download host it redirects to (`*.powershellgallery.com`); without it, u
 `no` and put the `.nupkg` in the cache (`Save-Package` or the *Manual download* of the Gallery
 page; file name `<name>.<version>.nupkg`).
 
+## Tidy11
+
+Windows 11 workstation baseline of the [Tidy11](https://github.com/svtica/Tidy11) project: Copilot,
+Recall, Click to Do and the agentic features always; AI in Paint, Notepad, Edge and Microsoft 365,
+telemetry, ads, web search, Widgets, Xbox and the other settings by preset (`Safe`, `Full`,
+`AIOnly`) with a `yes`/`no` override per setting; optional removal of the AI and consumer app
+packages (`Full`, `ExtraPackages`); `Mode=Revert` to take it back. Nothing in the cache.
+
+Full documentation: [docs/modules/Tidy11.md](modules/Tidy11.md) (English),
+[docs/modules/Tidy11.fr.md](modules/Tidy11.fr.md) (français).
+
 ## Web versions
 
 *Tools > Web versions...* (also *Software catalog > Web versions...*) tells which products of the
@@ -703,7 +715,7 @@ a module without `# Install: yes` line never receives `-Action Install`):
 
 | | |
 |---|---|
-| Header | `# LiteDeploy-Module` (required), `# Label:`, `# Processes:`, `# Install: yes` (optional, see *Install action*), `# Parameter:` lines; all in the first 20 lines |
+| Header | `# LiteDeploy-Module` (required), `# Label:`, `# Processes:`, `# Install: yes` (optional, see *Install action*), `# Parameter:` lines; all in the first 40 lines |
 | Action | `-Action Check` or `-Action Update`; `-Action Install` only when the header declares `# Install: yes` (add `'Install'` to the `ValidateSet` of `-Action`); `-Action Uninstall` only when it declares `# Uninstall: yes` (see *Uninstall action*) |
 | Parameters | Environment variables `LITEDEPLOY_PARAM_<Name>`, one per parameter of the header (see *Module parameters*); an empty value sets no variable |
 | Cache | `LITEDEPLOY_CACHE`: the shared installer cache, when one is set |
@@ -783,7 +795,7 @@ Rules:
 
 One generic module can be configured per site (an environment name, the file name of the
 installer in the cache, an enrollment token...). Each parameter is one header line, in the
-first 20 lines of the script:
+first 40 lines of the script:
 
 ```powershell
 # Parameter: Environment default=Production Name of the environment the product connects to

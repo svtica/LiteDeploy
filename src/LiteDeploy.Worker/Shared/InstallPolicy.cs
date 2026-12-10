@@ -39,7 +39,7 @@ namespace LiteDeploy
         public const string ModuleAction = "Install";
 
         /// <summary>
-        /// True when one of the lines (the first 20 of the script) is "# Install: yes" (key and
+        /// True when one of the lines (the header lines of the script, ModuleParameters.HeaderLineCount) is "# Install: yes" (key and
         /// value case-insensitive). Any other value, or no such line: false (default).
         /// </summary>
         public static bool DeclaresInstall(IEnumerable<string> firstLines)
