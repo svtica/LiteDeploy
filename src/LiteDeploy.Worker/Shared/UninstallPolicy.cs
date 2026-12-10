@@ -55,7 +55,7 @@ namespace LiteDeploy
             "Microsoft.VCLibs", "Microsoft.DotNet", "Microsoft.UI.Xaml", "Microsoft.WindowsTerminal"
         };
 
-        /// <summary>True when one of the lines (the first 20 of the script) is "# Uninstall: yes" (case ignored).</summary>
+        /// <summary>True when one of the lines (the header lines of the script, ModuleParameters.HeaderLineCount) is "# Uninstall: yes" (case ignored).</summary>
         public static bool DeclaresUninstall(IEnumerable<string> firstLines)
         {
             if (firstLines == null) return false;

@@ -153,19 +153,19 @@ namespace LiteDeploy.Worker
             return action == "Check" || action == "Update" || action == InstallPolicy.ModuleAction || action == UninstallPolicy.ModuleAction;
         }
 
-        /// <summary>Whether the module script on the computer declares "# Uninstall: yes" (first 20 lines); false when missing or unreadable.</summary>
+        /// <summary>Whether the module script on the computer declares "# Uninstall: yes" (header lines); false when missing or unreadable.</summary>
         public static bool DeclaresUninstall(UpdatePackage module)
         {
             try
             {
                 string script = ScriptPath(module);
-                return File.Exists(script) && UninstallPolicy.DeclaresUninstall(File.ReadLines(script).Take(20).ToList());
+                return File.Exists(script) && UninstallPolicy.DeclaresUninstall(File.ReadLines(script).Take(ModuleParameters.HeaderLineCount).ToList());
             }
             catch (Exception) { return false; }
         }
 
         /// <summary>
-        /// Whether the module script on the computer declares "# Install: yes" (first 20 lines); false
+        /// Whether the module script on the computer declares "# Install: yes" (header lines); false
         /// when it is missing or unreadable. Run checks it again after the signature, before Install.
         /// </summary>
         public static bool DeclaresInstall(UpdatePackage module)
@@ -173,7 +173,7 @@ namespace LiteDeploy.Worker
             try
             {
                 string script = ScriptPath(module);
-                return File.Exists(script) && InstallPolicy.DeclaresInstall(File.ReadLines(script).Take(20).ToList());
+                return File.Exists(script) && InstallPolicy.DeclaresInstall(File.ReadLines(script).Take(ModuleParameters.HeaderLineCount).ToList());
             }
             catch (Exception) { return false; }
         }
@@ -202,7 +202,7 @@ namespace LiteDeploy.Worker
             if (!MayRun(verdict, allowUnsigned))
                 return Error("Module refused: " + verdict + " (" + signature.Status + ")");
 
-            List<string> header = File.ReadLines(script).Take(20).ToList();
+            List<string> header = File.ReadLines(script).Take(ModuleParameters.HeaderLineCount).ToList();
             // Install: only a module whose (signed) header declares it
             if (action == InstallPolicy.ModuleAction && !InstallPolicy.DeclaresInstall(header))
                 return Error(InstallPolicy.NotSupportedMessage(module.ModuleName));

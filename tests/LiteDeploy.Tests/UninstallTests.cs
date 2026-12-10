@@ -151,7 +151,7 @@ namespace LiteDeploy.Tests
             string dir = AppDomain.CurrentDomain.BaseDirectory;
             while (dir != null && !File.Exists(Path.Combine(dir, "LiteDeploy.sln"))) dir = Path.GetDirectoryName(dir);
             Assert.IsNotNull(dir, "repository root not found");
-            List<string> header = File.ReadLines(Path.Combine(dir, "modules", "CachedInstaller.ps1")).Take(20).ToList();
+            List<string> header = File.ReadLines(Path.Combine(dir, "modules", "CachedInstaller.ps1")).Take(ModuleParameters.HeaderLineCount).ToList();
             Assert.IsTrue(UninstallPolicy.DeclaresUninstall(header));
             Assert.IsTrue(InstallPolicy.DeclaresInstall(header));
         }

@@ -480,7 +480,7 @@ namespace LiteDeploy.Tests
         public void ShippedModules_AreAsciiModules()
         {
             string[] files = Directory.GetFiles(Path.Combine(RepoRoot(), "modules"), "*.ps1");
-            CollectionAssert.IsSubsetOf(new[] { "AdobeReader.ps1", "CachedInstaller.ps1", "MsixProvision.ps1", "OnePassword.ps1", "OracleJava.ps1", "PowerShell7.ps1", "PrinterDrivers.ps1", "PSGalleryModule.ps1", "TeamsBootstrapper.ps1", "TeamViewer.ps1" },
+            CollectionAssert.IsSubsetOf(new[] { "AdobeReader.ps1", "CachedInstaller.ps1", "MsixProvision.ps1", "OnePassword.ps1", "OracleJava.ps1", "PowerShell7.ps1", "PrinterDrivers.ps1", "PSGalleryModule.ps1", "TeamsBootstrapper.ps1", "TeamViewer.ps1", "Tidy11.ps1" },
                 files.Select(Path.GetFileName).ToArray());
             foreach (string path in files)
             {
@@ -497,7 +497,7 @@ namespace LiteDeploy.Tests
             foreach (string path in Directory.GetFiles(Path.Combine(RepoRoot(), "modules"), "*.ps1"))
             {
                 string[] lines = File.ReadAllLines(path);
-                string[] header = lines.Take(20).Select(l => l.Trim()).ToArray();
+                string[] header = lines.Take(ModuleParameters.HeaderLineCount).Select(l => l.Trim()).ToArray();
                 Assert.AreEqual(UpdateModules.Marker, header[0], path + ": first line");
                 Assert.IsTrue(header.Any(l => l.StartsWith("# Label:", StringComparison.Ordinal) && l.Length > "# Label:".Length + 1), path + ": # Label:");
                 Assert.IsTrue(header.Any(l => l.StartsWith("# Processes:", StringComparison.Ordinal)), path + ": # Processes:");
@@ -526,6 +526,37 @@ namespace LiteDeploy.Tests
         }
 
         [TestMethod]
+        public void ShippedModules_Tidy11_Header()
+        {
+            UpdateModule tidy = UpdateModules.Read(Path.Combine(RepoRoot(), "modules", "Tidy11.ps1"));
+            Assert.AreEqual(0, tidy.Processes.Length, "nothing to close");
+            Assert.IsFalse(tidy.Instances);
+            string[] settings = { "RemoveCopilotApp", "PaintAI", "NotepadAI", "EdgeAI", "OfficeCopilot", "Telemetry", "ErrorReporting", "Ads",
+                "ActivityHistory", "Location", "Widgets", "WebSearch", "ContextMenu", "EdgeTweaks", "OfficeTelemetry", "Xbox", "GameDVR", "RemoveAIPackages", "RemoveConsumerApps" };
+            CollectionAssert.AreEqual(new[] { "Mode", "Preset" }.Concat(settings).Concat(new[] { "ExtraPackages" }).ToArray(), tidy.Parameters.Select(p => p.Name).ToArray(),
+                "every parameter within the header lines");
+            Assert.IsFalse(tidy.Parameters.Any(p => p.Required || p.Secret), "every parameter has a default, none is secret");
+            Assert.AreEqual("", tidy.Parameters.First(p => p.Name == "ExtraPackages").Default, "no extra package by default");
+            Assert.AreEqual("Apply", tidy.Parameters.First(p => p.Name == "Mode").Default);
+            CollectionAssert.AreEqual(new[] { "Apply", "Revert" }, tidy.Parameters.First(p => p.Name == "Mode").Values);
+            Assert.AreEqual("Safe", tidy.Parameters.First(p => p.Name == "Preset").Default);
+            CollectionAssert.AreEqual(new[] { "Safe", "Full", "AIOnly" }, tidy.Parameters.First(p => p.Name == "Preset").Values);
+            Assert.IsTrue(tidy.Parameters.Where(p => settings.Contains(p.Name))
+                .All(p => p.Default == "default" && p.Values.SequenceEqual(new[] { "default", "yes", "no" })), "settings follow the preset by default");
+            // The script knows the same settings (no typo between the header and $on)
+            string text = File.ReadAllText(Path.Combine(RepoRoot(), "modules", "Tidy11.ps1"));
+            foreach (string name in settings)
+                StringAssert.Contains(text, "$on." + name, name);
+            // Every parameter documented, in English and in French
+            foreach (string doc in new[] { "Tidy11.md", "Tidy11.fr.md" })
+            {
+                string md = File.ReadAllText(Path.Combine(RepoRoot(), "docs", "modules", doc));
+                foreach (ModuleParameter declared in tidy.Parameters)
+                    StringAssert.Contains(md, "`" + declared.Name + "`", doc + " documents " + declared.Name);
+            }
+        }
+
+        [TestMethod]
         public void ShippedModules_MsixProvision_Header()
         {
             string path = Path.Combine(RepoRoot(), "modules", "MsixProvision.ps1");
@@ -538,7 +569,7 @@ namespace LiteDeploy.Tests
             CollectionAssert.AreEqual(new[] { "PackageName", "Folder" }, msix.Parameters.Where(p => p.Required).Select(p => p.Name).ToArray());
             Assert.IsFalse(msix.Parameters.Any(p => p.Secret));
             Assert.IsTrue(msix.Parameters.Where(p => !p.Required).All(p => p.Default == ""), "optional parameters default to empty");
-            string[] header = File.ReadLines(path).Take(20).Select(l => l.Trim()).ToArray();
+            string[] header = File.ReadLines(path).Take(ModuleParameters.HeaderLineCount).Select(l => l.Trim()).ToArray();
             CollectionAssert.Contains(header, "# Install: yes");
             string text = File.ReadAllText(path);
             Assert.IsFalse(text.Contains("Invoke-Expression"), "no Invoke-Expression");
@@ -576,7 +607,7 @@ namespace LiteDeploy.Tests
             CollectionAssert.AreEqual(new[] { "AssignmentId" }, m.Parameters.Where(p => p.Secret).Select(p => p.Name).ToArray());
             Assert.AreEqual("TeamViewer Germany GmbH", m.Parameters.First(p => p.Name == "Publisher").Default);
             Assert.AreEqual("keep", m.Parameters.First(p => p.Name == "ServiceStartup").Default);
-            string[] header = File.ReadLines(path).Take(20).Select(l => l.Trim()).ToArray();
+            string[] header = File.ReadLines(path).Take(ModuleParameters.HeaderLineCount).Select(l => l.Trim()).ToArray();
             CollectionAssert.Contains(header, "# Install: yes");
             string text = File.ReadAllText(path);
             Assert.IsFalse(text.Contains("Invoke-Expression"), "no Invoke-Expression");
