@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.49] - 2026-12-10
+
 ### Changed
 
 - *Parameters...* of a module: a list of values is as wide as its longest value, and the descriptions
