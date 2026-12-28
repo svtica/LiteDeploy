@@ -555,19 +555,18 @@ namespace LiteDeploy
             StartWebCheck(settings.WebAutoDownload, true);
         }
 
-        // App > Options: refresh of the web versions when LiteDeploy opens (report only); nothing without a
-        // shared cache or without a product to compare with winget
+        // App > Options: refresh of the versions when LiteDeploy opens (report only): the winget packages of the
+        // software catalog, and the products of the shared cache; nothing when there is neither
         void StartWebCheckOnOpening()
         {
-            UserSettings settings = UserSettings.Current;
-            if (!settings.WebCheckOnStartup || settings.CacheFolder.Length == 0) return;
+            if (!UserSettings.Current.WebCheckOnStartup) return;
             try
             {
-                if (!WebVersionChecker.Targets(ModuleSettings.Load()).Any(t => !String.IsNullOrEmpty(t.WingetId))) return;
+                if (CatalogVersions.Targets(UpdateRunner.LoadPackages()).Count == 0 && CatalogVersions.CachedCount() == 0) return;
             }
             catch (Exception ex)
             {
-                WebVersionChecker.Log("Web check at start-up: module settings: " + ex.Message);
+                WebVersionChecker.Log("Web check at start-up: " + ex.Message);
                 return;
             }
             StartWebCheck(false, false);

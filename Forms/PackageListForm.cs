@@ -15,7 +15,8 @@
 //          the shared cache on the web). One check box column per profile (a
 //          named selection of the catalog: New, Rename, Delete profile).
 //          Export / Import of the catalog and its profiles (SoftwareCatalogFile;
-//          an import only adds).
+//          an import only adds). Latest version of each software (read-only
+//          column, CatalogVersions), refreshed at start-up or by the button.
 // -----------------------------------------------------------------------------
 using System;
 using System.Collections.Generic;
@@ -44,6 +45,7 @@ namespace LiteDeploy
             idColumn.HeaderText = Localization.T("PackageListForm.IdColumn", "winget Id");
             processesColumn.HeaderText = Localization.T("PackageListForm.ProcessesColumn", "Processes to close");
             labelColumn.HeaderText = Localization.T("PackageListForm.LabelColumn", "Label");
+            latestColumn.HeaderText = Localization.T("PackageListForm.LatestColumn", "Latest version");
             // The boxes start after the longer of their labels (a translation longer than the English text hid their first characters)
             int left = Math.Max(searchLabel.Left + searchLabel.PreferredWidth, moduleLabel.Left + moduleLabel.PreferredWidth) + 8;
             foreach (Control box in new Control[] { searchBox, modulesCombo })
@@ -61,10 +63,16 @@ namespace LiteDeploy
                 "Saves the software list and its profiles to a file, for another administrator (Import a list...)."));
             tips.SetToolTip(importButton, Localization.T("PackageListForm.ImportTip",
                 "Adds the software and the profiles of a file made with Export the list... Nothing is removed."));
+            tips.SetToolTip(refreshButton, Localization.T("PackageListForm.RefreshTip",
+                "Asks winget for the latest version of each software of the list (and checks the shared cache). For information: nothing is downloaded or installed."));
             tips.SetToolTip(importCatalogButton, Localization.T("PackageListForm.ImportInstancesTip",
                 "Creates or updates the instances of modules (CachedInstaller, MsixProvision, TeamViewer...) and their parameters from a JSON catalog of the team's catalogs folder."));
             ClientSize = new System.Drawing.Size(860, 560);
+            versions = CatalogVersions.Known();
             Populate(packages.ToList(), profiles ?? new SoftwareProfiles());
+            // A refresh under way (start-up, Web versions window) ends: its results are shown
+            WebVersionChecker.Finished += VersionsRefreshed;
+            Disposed += (s, e) => { WebVersionChecker.Finished -= VersionsRefreshed; refreshCancel.Cancel(); };
 
             String modulesWarning;
             foreach (UpdateModule m in UpdateModules.List(out modulesWarning))
@@ -216,6 +224,77 @@ namespace LiteDeploy
         {
             using (WebVersionsForm form = new WebVersionsForm(AddRows))
                 form.ShowDialog(this);
+        }
+
+        // ---- Latest versions ----------------------------------------------------------
+
+        /// <summary>The known versions, by Id of the catalog; the column is only a view of them (never saved with the list).</summary>
+        Dictionary<String, WebVersionEntry> versions;
+        readonly CancellationTokenSource refreshCancel = new CancellationTokenSource();
+
+        void packagesGrid_CellFormatting(object sender, DataGridViewCellFormattingEventArgs e)
+        {
+            if (e.RowIndex < 0 || e.ColumnIndex != latestColumn.Index) return;
+            WebVersionEntry known;
+            versions.TryGetValue(Convert.ToString(packagesGrid.Rows[e.RowIndex].Cells[0].Value).Trim(), out known);
+            e.Value = CatalogVersions.Text(known);
+            e.FormattingApplied = true;
+        }
+
+        // On the thread of the refresh
+        void VersionsRefreshed(object sender, EventArgs e)
+        {
+            Dictionary<String, WebVersionEntry> known = CatalogVersions.Known();
+            try
+            {
+                if (IsDisposed || !IsHandleCreated) return;
+                BeginInvoke(new MethodInvoker(() =>
+                {
+                    versions = known;
+                    packagesGrid.InvalidateColumn(latestColumn.Index);
+                }));
+            }
+            catch (InvalidOperationException) { }   // window closed meanwhile
+        }
+
+        // In the background, the list stays usable; closing the window stops it after the items under way
+        void refreshButton_Click(object sender, EventArgs e)
+        {
+            if (!WebVersionChecker.TryBegin())
+            {
+                MessageBox.Show(this, Localization.T("PackageListForm.RefreshBusy", "The versions are already being refreshed: they are shown here at the end."),
+                    Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+            // The rows as they are now, saved or not
+            List<UpdatePackage> packages = packagesGrid.Rows.Cast<DataGridViewRow>().Where(r => !r.IsNewRow)
+                .Select(r => UpdatePackage.Parse(Convert.ToString(r.Cells[0].Value) + " | | " + Convert.ToString(r.Cells[2].Value).Replace("|", " ")))
+                .Where(p => p != null).GroupBy(p => p.Id, StringComparer.OrdinalIgnoreCase).Select(g => g.First()).ToList();
+            String text = refreshButton.Text;
+            refreshButton.Enabled = false;
+            IProgress<WebVersionProgress> progress = new Progress<WebVersionProgress>(p =>
+            {
+                if (!IsDisposed && !refreshButton.Enabled) refreshButton.Text = Localization.F("PackageListForm.Refreshing", "Refreshing {0} / {1}...", p.Done, p.Total);
+            });
+            new Thread(() =>
+            {
+                String error = null;
+                int read;
+                try { CatalogVersions.RefreshAll(packages, progress, refreshCancel.Token, out read); }
+                catch (Exception ex) { error = ex.Message; WebVersionChecker.Log("Catalog versions: " + ex.Message); }
+                finally { WebVersionChecker.End(); }
+                try
+                {
+                    if (IsDisposed || !IsHandleCreated) return;
+                    BeginInvoke(new MethodInvoker(() =>
+                    {
+                        refreshButton.Enabled = true;
+                        refreshButton.Text = text;
+                        if (error != null) MessageBox.Show(this, error, Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    }));
+                }
+                catch (InvalidOperationException) { }
+            }) { IsBackground = true, Name = "Catalog versions" }.Start();
         }
 
         // ---- Search -----------------------------------------------------------------

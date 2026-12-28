@@ -142,7 +142,8 @@ them (and for the PsExec method of the software updates); it is asked for when t
     cache and modules folders as UNC paths, not drive letters.
   - **PsExec** (`-s -c -f`): the worker is copied and started by PsExec.
 - **Software catalog...** (*More* in the tool bar, *Tools* menu): every software kept up to date, winget packages
-  and update modules (`%LOCALAPPDATA%\LiteDeploy\packages.txt`); search winget, add a module,
+  and update modules (`%LOCALAPPDATA%\LiteDeploy\packages.txt`), with the latest version known to winget
+  (refreshed when LiteDeploy opens, or with *Refresh versions*); search winget, add a module,
   *Parameters...* (lists of values and of the files of the shared cache when the module declares
   them), *Remove* (or Delete: the selected software, after a confirmation), *Import module instances...*
   (catalog of module instances), *Web versions...*. State

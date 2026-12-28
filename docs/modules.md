@@ -684,7 +684,9 @@ example by importing the team's catalog again).
 
 *App > Options > Refresh the software versions (winget) when the application starts* (on by default,
 `WebCheckOnStartup`) runs the same check in the background when LiteDeploy opens: report only,
-progress in the status bar, nothing when no instance has a `WingetId`.
+progress in the status bar, the cache left out when no instance has a `WingetId`. The latest version of
+the winget packages of the software catalog is read at the same time (column *Latest version* of
+*Software catalog...*, kept in `%LOCALAPPDATA%\LiteDeploy\catalog-versions.xml`).
 
 *Check* of the computers then says, in the status bar and the console, whether the cache is current for
 the software checked: up to date, newer on the web, to refresh (no result, or older than 24 hours),

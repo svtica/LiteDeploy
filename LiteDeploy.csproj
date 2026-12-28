@@ -155,6 +155,7 @@
     <Compile Include="Classes\CacheDownloader.cs" />
     <Compile Include="Classes\ModuleCatalog.cs" />
     <Compile Include="Classes\CatalogImport.cs" />
+    <Compile Include="Classes\CatalogVersions.cs" />
     <Compile Include="Classes\SharedFolders.cs" />
     <Compile Include="Classes\MsixManifest.cs" />
     <Compile Include="Classes\WebVersionChecker.cs" />

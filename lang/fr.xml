@@ -379,6 +379,14 @@ Oui : ouvrir les options. Non : continuer avec votre compte.</translation>
   <translation key="PackageListForm.resultVersionColumn.Text">Version</translation>
   <translation key="PackageListForm.IdColumn">Id winget</translation>
   <translation key="PackageListForm.ProcessesColumn">Processus à fermer</translation>
+  <translation key="PackageListForm.LatestColumn">Dernière version</translation>
+  <translation key="PackageListForm.refreshButton.Text">Actualiser les versions</translation>
+  <translation key="PackageListForm.Refreshing">Actualisation {0} / {1}...</translation>
+  <translation key="PackageListForm.RefreshBusy">Les versions sont déjà en cours d'actualisation : elles s'afficheront ici à la fin.</translation>
+  <translation key="PackageListForm.RefreshTip">Demande à winget la dernière version de chaque logiciel de la liste (et vérifie le cache partagé). À titre d'information : rien n'est téléchargé ni installé.</translation>
+  <translation key="CatalogVersions.NotFound">absent de winget</translation>
+  <translation key="CatalogVersions.Newer">{0} (cache : {1})</translation>
+  <translation key="CatalogVersions.Read">Catalogue : dernière version lue pour {0} paquet(s) winget.</translation>
   <translation key="PackageListForm.LabelColumn">Libellé</translation>
   <translation key="PackageListForm.NoWinget">winget n'est pas disponible sur cet ordinateur : tapez l'Id du paquet dans la liste.</translation>
   <translation key="PackageListForm.NoResult">Aucun paquet trouvé.</translation>
