@@ -30,7 +30,7 @@ namespace LiteDeploy
             using (OpenFileDialog dialog = new OpenFileDialog())
             {
                 String localFolder = Path.GetDirectoryName(ModuleCatalog.LocalPath);
-                String folder = CatalogLocation.InitialFolder(UserSettings.Current.SharedModulesFolder,
+                String folder = CatalogLocation.InitialFolder(UserSettings.Current.ModulesFolder,
                     p => FolderCheck.Probe(p, TimeSpan.FromSeconds(5)) == FolderState.Ok, ModuleCatalog.LocalPath);
                 dialog.Title = Localization.T("PackageListForm.CatalogTitle", "Catalog of products");
                 dialog.Filter = Localization.T("PackageListForm.CatalogFilter", "Catalog (*.json)|*.json|All files (*.*)|*.*");

@@ -83,7 +83,7 @@ namespace LiteDeploy
         public static String CheckFolder(String folder, String publisher, Func<String, bool> fileExists, Func<String, AuthenticodeResult> verify)
         {
             if (String.IsNullOrWhiteSpace(folder))
-                return Localization.T("SiwReports.NoFolder", "No SIW folder: choose the folder that holds SIW in App > Options.");
+                return Localization.T("SiwReports.NoFolder", "No SIW folder: set the shared folder of the team in App > Options, and put SIW in its SIW folder.");
             if (!SiwPolicy.IsValidPublisher(publisher))
                 return Localization.F("SiwReports.BadPublisher", "The SiwPublisher setting is not a valid name: {0}", publisher);
             List<String> present = SiwPolicy.Executables.Where(e => fileExists(Path.Combine(folder, e))).ToList();

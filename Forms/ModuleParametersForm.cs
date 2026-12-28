@@ -131,7 +131,7 @@ namespace LiteDeploy
                 else if (p.Files != null)
                 {
                     ComboBox combo = new ComboBox { DropDownStyle = ComboBoxStyle.DropDown, Dock = DockStyle.Fill, MaxLength = ModuleParameters.MaxValueLength };
-                    foreach (String f in CacheFiles(UserSettings.Current.UpdateCacheShare, p.Files, MaxCacheFiles)) combo.Items.Add(f);
+                    foreach (String f in CacheFiles(UserSettings.Current.CacheFolder, p.Files, MaxCacheFiles)) combo.Items.Add(f);
                     combo.Text = current == null ? "" : current.Value ?? "";
                     editor = combo;
                 }

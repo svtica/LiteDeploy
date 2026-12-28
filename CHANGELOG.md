@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- *App > Options > Refresh the software versions (winget) when the application starts* (on by default):
+  the check of *Tools > Web versions...* runs in the background when LiteDeploy opens, report only, with
+  its progress in the status bar; the window stays usable.
+- *Check* says in the status bar and the console whether the versions of the shared cache are current for
+  the software checked: up to date, newer on the web, to refresh (never checked or older than 24 hours),
+  or refresh in progress. A click on it opens *Web versions*. The winget packages are not concerned: each
+  computer asks winget at every check.
+
+### Changed
+
+- *App > Options* shows the usual settings only: language, theme, start-up checks, shared folder,
+  business hours, account. *Show all settings* shows the others, and is remembered.
+- One *Shared folder of the team* replaces four folders: it is the installer cache, and holds
+  `LiteDeploy\modules`, `LiteDeploy\catalogs`, `SIW` and `Tools`. The window has no box for the
+  others any more: a folder kept elsewhere is set in `settings.xml`, where a comment before each setting
+  says what it does, with an example. The MSI logging folder and the HTML report of SIW are now set
+  there too. The settings of an earlier version are kept: the cache
+  becomes the shared folder, and a folder that is elsewhere stays set apart. An earlier version of
+  LiteDeploy does not read the new setting: going back to it needs the cache typed again.
+
 ## [1.0.50] - 2026-12-10
 
 ### Added

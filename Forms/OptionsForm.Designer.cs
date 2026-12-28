@@ -40,12 +40,6 @@ namespace LiteDeploy
             this.updatesGroup = new System.Windows.Forms.GroupBox();
             this.themeLabel = new System.Windows.Forms.Label();
             this.themeCombo = new System.Windows.Forms.ComboBox();
-            this.cacheLabel = new System.Windows.Forms.Label();
-            this.cacheBox = new System.Windows.Forms.TextBox();
-            this.cacheButton = new System.Windows.Forms.Button();
-            this.sharedModulesLabel = new System.Windows.Forms.Label();
-            this.sharedModulesBox = new System.Windows.Forms.TextBox();
-            this.sharedModulesButton = new System.Windows.Forms.Button();
             this.hoursLabel = new System.Windows.Forms.Label();
             this.hoursStartBox = new System.Windows.Forms.TextBox();
             this.hoursEndBox = new System.Windows.Forms.TextBox();
@@ -64,23 +58,18 @@ namespace LiteDeploy
             this.methodLabel = new System.Windows.Forms.Label();
             this.methodCombo = new System.Windows.Forms.ComboBox();
             this.includeServersCheckBox = new System.Windows.Forms.CheckBox();
-            this.siwGroup = new System.Windows.Forms.GroupBox();
-            this.siwFolderLabel = new System.Windows.Forms.Label();
-            this.siwFolderBox = new System.Windows.Forms.TextBox();
-            this.siwFolderButton = new System.Windows.Forms.Button();
-            this.siwHtmlCheckBox = new System.Windows.Forms.CheckBox();
-            this.toolsFolderLabel = new System.Windows.Forms.Label();
-            this.toolsFolderBox = new System.Windows.Forms.TextBox();
-            this.toolsFolderButton = new System.Windows.Forms.Button();
             this.languageLabel = new System.Windows.Forms.Label();
             this.languageCombo = new System.Windows.Forms.ComboBox();
-            this.button3 = new System.Windows.Forms.Button();
-            this.label4 = new System.Windows.Forms.Label();
-            this.LogDirDisplay = new System.Windows.Forms.TextBox();
             this.AutoUpADOnStartCheckBox = new System.Windows.Forms.CheckBox();
             this.deploymentsCheckBox = new System.Windows.Forms.CheckBox();
             this.elevatedCheckBox = new System.Windows.Forms.CheckBox();
             this.checkUpdatesCheckBox = new System.Windows.Forms.CheckBox();
+            this.webCheckBox = new System.Windows.Forms.CheckBox();
+            this.sharedRootLabel = new System.Windows.Forms.Label();
+            this.sharedRootBox = new System.Windows.Forms.TextBox();
+            this.sharedRootButton = new System.Windows.Forms.Button();
+            this.sharedRootInfo = new System.Windows.Forms.Label();
+            this.showAllCheckBox = new System.Windows.Forms.CheckBox();
             this.DirectoryBrowser = new System.Windows.Forms.FolderBrowserDialog();
             this.ApplyButton = new System.Windows.Forms.Button();
             this.cancelButton = new System.Windows.Forms.Button();
@@ -93,16 +82,14 @@ namespace LiteDeploy
             this.groupBox2.Controls.Add(this.languageCombo);
             this.groupBox2.Controls.Add(this.themeLabel);
             this.groupBox2.Controls.Add(this.themeCombo);
-            this.groupBox2.Controls.Add(this.button3);
-            this.groupBox2.Controls.Add(this.label4);
-            this.groupBox2.Controls.Add(this.LogDirDisplay);
             this.groupBox2.Controls.Add(this.AutoUpADOnStartCheckBox);
             this.groupBox2.Controls.Add(this.deploymentsCheckBox);
             this.groupBox2.Controls.Add(this.checkUpdatesCheckBox);
+            this.groupBox2.Controls.Add(this.webCheckBox);
             this.groupBox2.Controls.Add(this.elevatedCheckBox);
             this.groupBox2.Location = new System.Drawing.Point(12, 12);
             this.groupBox2.Name = "groupBox2";
-            this.groupBox2.Size = new System.Drawing.Size(417, 279);
+            this.groupBox2.Size = new System.Drawing.Size(417, 249);
             this.groupBox2.TabIndex = 1;
             this.groupBox2.TabStop = false;
             this.groupBox2.Text = "User";
@@ -129,37 +116,9 @@ namespace LiteDeploy
             this.languageCombo.Size = new System.Drawing.Size(190, 21);
             this.languageCombo.TabIndex = 1;
             // 
-            // label4
-            // 
-            this.label4.AutoSize = true;
-            this.label4.Location = new System.Drawing.Point(17, 82);
-            this.label4.Name = "label4";
-            this.label4.Size = new System.Drawing.Size(121, 13);
-            this.label4.TabIndex = 2;
-            this.label4.Text = "MSI Logging Directory:";
-            // 
-            // LogDirDisplay
-            // 
-            this.LogDirDisplay.AutoCompleteMode = System.Windows.Forms.AutoCompleteMode.SuggestAppend;
-            this.LogDirDisplay.AutoCompleteSource = System.Windows.Forms.AutoCompleteSource.AllSystemSources;
-            this.LogDirDisplay.Location = new System.Drawing.Point(20, 98);
-            this.LogDirDisplay.Name = "LogDirDisplay";
-            this.LogDirDisplay.Size = new System.Drawing.Size(298, 20);
-            this.LogDirDisplay.TabIndex = 3;
-            // 
-            // button3
-            // 
-            this.button3.Location = new System.Drawing.Point(324, 96);
-            this.button3.Name = "button3";
-            this.button3.Size = new System.Drawing.Size(75, 23);
-            this.button3.TabIndex = 4;
-            this.button3.Text = "Select";
-            this.button3.UseVisualStyleBackColor = true;
-            this.button3.Click += new System.EventHandler(this.button3_Click);
-            // 
             // AutoUpADOnStartCheckBox
             // 
-            this.AutoUpADOnStartCheckBox.Location = new System.Drawing.Point(20, 140);
+            this.AutoUpADOnStartCheckBox.Location = new System.Drawing.Point(20, 78);
             this.AutoUpADOnStartCheckBox.Name = "AutoUpADOnStartCheckBox";
             this.AutoUpADOnStartCheckBox.Size = new System.Drawing.Size(379, 30);
             this.AutoUpADOnStartCheckBox.TabIndex = 5;
@@ -168,7 +127,7 @@ namespace LiteDeploy
             // 
             // deploymentsCheckBox
             // 
-            this.deploymentsCheckBox.Location = new System.Drawing.Point(20, 172);
+            this.deploymentsCheckBox.Location = new System.Drawing.Point(20, 110);
             this.deploymentsCheckBox.Name = "deploymentsCheckBox";
             this.deploymentsCheckBox.Size = new System.Drawing.Size(379, 30);
             this.deploymentsCheckBox.TabIndex = 6;
@@ -177,19 +136,28 @@ namespace LiteDeploy
             // 
             // checkUpdatesCheckBox
             // 
-            this.checkUpdatesCheckBox.Location = new System.Drawing.Point(20, 204);
+            this.checkUpdatesCheckBox.Location = new System.Drawing.Point(20, 142);
             this.checkUpdatesCheckBox.Name = "checkUpdatesCheckBox";
             this.checkUpdatesCheckBox.Size = new System.Drawing.Size(379, 30);
             this.checkUpdatesCheckBox.TabIndex = 7;
             this.checkUpdatesCheckBox.Text = "Check for updates when the application starts";
             this.checkUpdatesCheckBox.UseVisualStyleBackColor = true;
             // 
+            // webCheckBox
+            // 
+            this.webCheckBox.Location = new System.Drawing.Point(20, 174);
+            this.webCheckBox.Name = "webCheckBox";
+            this.webCheckBox.Size = new System.Drawing.Size(379, 30);
+            this.webCheckBox.TabIndex = 8;
+            this.webCheckBox.Text = "Refresh the software versions (winget) when the application starts";
+            this.webCheckBox.UseVisualStyleBackColor = true;
+            // 
             // elevatedCheckBox
             // 
-            this.elevatedCheckBox.Location = new System.Drawing.Point(20, 236);
+            this.elevatedCheckBox.Location = new System.Drawing.Point(20, 206);
             this.elevatedCheckBox.Name = "elevatedCheckBox";
             this.elevatedCheckBox.Size = new System.Drawing.Size(379, 30);
-            this.elevatedCheckBox.TabIndex = 8;
+            this.elevatedCheckBox.TabIndex = 9;
             this.elevatedCheckBox.Text = "Start as administrator (needed to check or update this computer)";
             this.elevatedCheckBox.UseVisualStyleBackColor = true;
             // 
@@ -200,7 +168,7 @@ namespace LiteDeploy
             // 
             // ApplyButton
             // 
-            this.ApplyButton.Location = new System.Drawing.Point(237, 944);
+            this.ApplyButton.Location = new System.Drawing.Point(237, 742);
             this.ApplyButton.Name = "ApplyButton";
             this.ApplyButton.Size = new System.Drawing.Size(93, 23);
             this.ApplyButton.TabIndex = 6;
@@ -211,12 +179,21 @@ namespace LiteDeploy
             // cancelButton
             // 
             this.cancelButton.DialogResult = System.Windows.Forms.DialogResult.Cancel;
-            this.cancelButton.Location = new System.Drawing.Point(336, 944);
+            this.cancelButton.Location = new System.Drawing.Point(336, 742);
             this.cancelButton.Name = "cancelButton";
             this.cancelButton.Size = new System.Drawing.Size(93, 23);
             this.cancelButton.TabIndex = 7;
             this.cancelButton.Text = "Cancel";
             this.cancelButton.UseVisualStyleBackColor = true;
+            // 
+            // showAllCheckBox
+            // 
+            this.showAllCheckBox.Location = new System.Drawing.Point(15, 742);
+            this.showAllCheckBox.Name = "showAllCheckBox";
+            this.showAllCheckBox.Size = new System.Drawing.Size(216, 24);
+            this.showAllCheckBox.TabIndex = 5;
+            this.showAllCheckBox.Text = "Show all settings";
+            this.showAllCheckBox.UseVisualStyleBackColor = true;
             // 
             // themeLabel / themeCombo (in groupBox2)
             // 
@@ -233,12 +210,10 @@ namespace LiteDeploy
             // 
             // updatesGroup
             // 
-            this.updatesGroup.Controls.Add(this.cacheLabel);
-            this.updatesGroup.Controls.Add(this.cacheBox);
-            this.updatesGroup.Controls.Add(this.cacheButton);
-            this.updatesGroup.Controls.Add(this.sharedModulesLabel);
-            this.updatesGroup.Controls.Add(this.sharedModulesBox);
-            this.updatesGroup.Controls.Add(this.sharedModulesButton);
+            this.updatesGroup.Controls.Add(this.sharedRootLabel);
+            this.updatesGroup.Controls.Add(this.sharedRootBox);
+            this.updatesGroup.Controls.Add(this.sharedRootButton);
+            this.updatesGroup.Controls.Add(this.sharedRootInfo);
             this.updatesGroup.Controls.Add(this.hoursLabel);
             this.updatesGroup.Controls.Add(this.hoursStartBox);
             this.updatesGroup.Controls.Add(this.hoursEndBox);
@@ -255,59 +230,47 @@ namespace LiteDeploy
             this.updatesGroup.Controls.Add(this.methodLabel);
             this.updatesGroup.Controls.Add(this.methodCombo);
             this.updatesGroup.Controls.Add(this.includeServersCheckBox);
-            this.updatesGroup.Location = new System.Drawing.Point(12, 297);
+            this.updatesGroup.Location = new System.Drawing.Point(12, 267);
             this.updatesGroup.Name = "updatesGroup";
-            this.updatesGroup.Size = new System.Drawing.Size(417, 473);
+            this.updatesGroup.Size = new System.Drawing.Size(417, 463);
             this.updatesGroup.TabIndex = 3;
             this.updatesGroup.TabStop = false;
             this.updatesGroup.Text = "Software updates";
-            this.cacheLabel.AutoSize = true;
-            this.cacheLabel.Location = new System.Drawing.Point(17, 24);
-            this.cacheLabel.Name = "cacheLabel";
-            this.cacheLabel.Text = "Shared installer cache (\\\\server\\share, optional):";
-            this.cacheBox.Location = new System.Drawing.Point(20, 40);
-            this.cacheBox.Name = "cacheBox";
-            this.cacheBox.Size = new System.Drawing.Size(298, 20);
-            this.cacheBox.TabIndex = 11;
-            this.cacheButton.Location = new System.Drawing.Point(324, 38);
-            this.cacheButton.Name = "cacheButton";
-            this.cacheButton.Size = new System.Drawing.Size(75, 23);
-            this.cacheButton.TabIndex = 11;
-            this.cacheButton.Text = "Select";
-            this.cacheButton.UseVisualStyleBackColor = true;
-            this.cacheButton.Click += new System.EventHandler(this.cacheButton_Click);
-            this.sharedModulesLabel.AutoSize = true;
-            this.sharedModulesLabel.Location = new System.Drawing.Point(17, 70);
-            this.sharedModulesLabel.Name = "sharedModulesLabel";
-            this.sharedModulesLabel.Text = "Shared update modules folder (optional):";
-            this.sharedModulesBox.Location = new System.Drawing.Point(20, 86);
-            this.sharedModulesBox.Name = "sharedModulesBox";
-            this.sharedModulesBox.Size = new System.Drawing.Size(298, 20);
-            this.sharedModulesBox.TabIndex = 12;
-            this.sharedModulesButton.Location = new System.Drawing.Point(324, 84);
-            this.sharedModulesButton.Name = "sharedModulesButton";
-            this.sharedModulesButton.Size = new System.Drawing.Size(75, 23);
-            this.sharedModulesButton.TabIndex = 13;
-            this.sharedModulesButton.Text = "Select";
-            this.sharedModulesButton.UseVisualStyleBackColor = true;
-            this.sharedModulesButton.Click += new System.EventHandler(this.sharedModulesButton_Click);
+            this.sharedRootLabel.AutoSize = true;
+            this.sharedRootLabel.Location = new System.Drawing.Point(17, 24);
+            this.sharedRootLabel.Name = "sharedRootLabel";
+            this.sharedRootLabel.Text = "Shared folder of the team (\\\\server\\share, optional):";
+            this.sharedRootBox.Location = new System.Drawing.Point(20, 40);
+            this.sharedRootBox.Name = "sharedRootBox";
+            this.sharedRootBox.Size = new System.Drawing.Size(298, 20);
+            this.sharedRootBox.TabIndex = 1;
+            this.sharedRootButton.Location = new System.Drawing.Point(324, 38);
+            this.sharedRootButton.Name = "sharedRootButton";
+            this.sharedRootButton.Size = new System.Drawing.Size(75, 23);
+            this.sharedRootButton.TabIndex = 2;
+            this.sharedRootButton.Text = "Select";
+            this.sharedRootButton.UseVisualStyleBackColor = true;
+            this.sharedRootButton.Click += new System.EventHandler(this.sharedRootButton_Click);
+            this.sharedRootInfo.Location = new System.Drawing.Point(17, 64);
+            this.sharedRootInfo.Name = "sharedRootInfo";
+            this.sharedRootInfo.Size = new System.Drawing.Size(384, 42);
             this.hoursLabel.AutoSize = true;
-            this.hoursLabel.Location = new System.Drawing.Point(17, 120);
+            this.hoursLabel.Location = new System.Drawing.Point(17, 110);
             this.hoursLabel.Name = "hoursLabel";
             this.hoursLabel.Text = "Business hours (Monday to Friday, HH:mm):";
-            this.hoursStartBox.Location = new System.Drawing.Point(20, 136);
+            this.hoursStartBox.Location = new System.Drawing.Point(20, 126);
             this.hoursStartBox.Name = "hoursStartBox";
             this.hoursStartBox.Size = new System.Drawing.Size(60, 20);
             this.hoursStartBox.TabIndex = 14;
-            this.hoursEndBox.Location = new System.Drawing.Point(90, 136);
+            this.hoursEndBox.Location = new System.Drawing.Point(90, 126);
             this.hoursEndBox.Name = "hoursEndBox";
             this.hoursEndBox.Size = new System.Drawing.Size(60, 20);
             this.hoursEndBox.TabIndex = 15;
             this.parallelLabel.AutoSize = true;
-            this.parallelLabel.Location = new System.Drawing.Point(17, 339);
+            this.parallelLabel.Location = new System.Drawing.Point(17, 329);
             this.parallelLabel.Name = "parallelLabel";
             this.parallelLabel.Text = "Computers processed at the same time (1 to 32):";
-            this.parallelBox.Location = new System.Drawing.Point(339, 336);
+            this.parallelBox.Location = new System.Drawing.Point(339, 326);
             this.parallelBox.Minimum = new decimal(new int[] { 1, 0, 0, 0 });
             this.parallelBox.Maximum = new decimal(new int[] { 32, 0, 0, 0 });
             this.parallelBox.Value = new decimal(new int[] { 4, 0, 0, 0 });
@@ -315,10 +278,10 @@ namespace LiteDeploy
             this.parallelBox.Size = new System.Drawing.Size(60, 20);
             this.parallelBox.TabIndex = 20;
             this.warnLabel.AutoSize = true;
-            this.warnLabel.Location = new System.Drawing.Point(17, 369);
+            this.warnLabel.Location = new System.Drawing.Point(17, 359);
             this.warnLabel.Name = "warnLabel";
             this.warnLabel.Text = "Warn before closing the applications (seconds, 0: no):";
-            this.warnBox.Location = new System.Drawing.Point(339, 366);
+            this.warnBox.Location = new System.Drawing.Point(339, 356);
             this.warnBox.Minimum = new decimal(new int[] { 0, 0, 0, 0 });
             this.warnBox.Maximum = new decimal(new int[] { 900, 0, 0, 0 });
             this.warnBox.Increment = new decimal(new int[] { 30, 0, 0, 0 });
@@ -326,103 +289,51 @@ namespace LiteDeploy
             this.warnBox.Name = "warnBox";
             this.warnBox.Size = new System.Drawing.Size(60, 20);
             this.warnBox.TabIndex = 21;
-            this.postponeCheckBox.Location = new System.Drawing.Point(20, 392);
+            this.postponeCheckBox.Location = new System.Drawing.Point(20, 382);
             this.postponeCheckBox.Name = "postponeCheckBox";
             this.postponeCheckBox.Size = new System.Drawing.Size(379, 24);
             this.postponeCheckBox.TabIndex = 22;
             this.postponeCheckBox.Text = "The users can postpone the update (Cancel in the warning)";
             this.postponeCheckBox.UseVisualStyleBackColor = true;
             this.messageLanguageLabel.AutoSize = true;
-            this.messageLanguageLabel.Location = new System.Drawing.Point(17, 425);
+            this.messageLanguageLabel.Location = new System.Drawing.Point(17, 415);
             this.messageLanguageLabel.Name = "messageLanguageLabel";
             this.messageLanguageLabel.Text = "Language of the messages to the users:";
             this.messageLanguageCombo.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
-            this.messageLanguageCombo.Location = new System.Drawing.Point(20, 441);
+            this.messageLanguageCombo.Location = new System.Drawing.Point(20, 431);
             this.messageLanguageCombo.Name = "messageLanguageCombo";
             this.messageLanguageCombo.Size = new System.Drawing.Size(379, 21);
             this.messageLanguageCombo.TabIndex = 23;
-            this.unsignedModulesCheckBox.Location = new System.Drawing.Point(20, 166);
+            this.unsignedModulesCheckBox.Location = new System.Drawing.Point(20, 156);
             this.unsignedModulesCheckBox.Name = "unsignedModulesCheckBox";
             this.unsignedModulesCheckBox.Size = new System.Drawing.Size(379, 40);
             this.unsignedModulesCheckBox.TabIndex = 16;
             this.unsignedModulesCheckBox.Text = "Run unsigned update modules (tests only: they run as SYSTEM on the computers)";
             this.unsignedModulesCheckBox.UseVisualStyleBackColor = true;
             this.accountLabel.AutoSize = true;
-            this.accountLabel.Location = new System.Drawing.Point(17, 212);
+            this.accountLabel.Location = new System.Drawing.Point(17, 202);
             this.accountLabel.Name = "accountLabel";
             this.accountLabel.Text = "Account (Tools > Credentials):";
             this.accountCombo.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
-            this.accountCombo.Location = new System.Drawing.Point(20, 228);
+            this.accountCombo.Location = new System.Drawing.Point(20, 218);
             this.accountCombo.Name = "accountCombo";
             this.accountCombo.Size = new System.Drawing.Size(379, 21);
             this.accountCombo.TabIndex = 17;
             this.methodLabel.AutoSize = true;
-            this.methodLabel.Location = new System.Drawing.Point(17, 260);
+            this.methodLabel.Location = new System.Drawing.Point(17, 250);
             this.methodLabel.Name = "methodLabel";
             this.methodLabel.Text = "Remote method:";
             this.methodCombo.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
-            this.methodCombo.Location = new System.Drawing.Point(20, 276);
+            this.methodCombo.Location = new System.Drawing.Point(20, 266);
             this.methodCombo.Name = "methodCombo";
             this.methodCombo.Size = new System.Drawing.Size(379, 21);
             this.methodCombo.TabIndex = 18;
-            this.includeServersCheckBox.Location = new System.Drawing.Point(20, 306);
+            this.includeServersCheckBox.Location = new System.Drawing.Point(20, 296);
             this.includeServersCheckBox.Name = "includeServersCheckBox";
             this.includeServersCheckBox.Size = new System.Drawing.Size(379, 24);
             this.includeServersCheckBox.TabIndex = 19;
             this.includeServersCheckBox.Text = "Include servers (updates and installs)";
             this.includeServersCheckBox.UseVisualStyleBackColor = true;
-            //
-            // siwGroup
-            //
-            this.siwGroup.Controls.Add(this.siwFolderLabel);
-            this.siwGroup.Controls.Add(this.siwFolderBox);
-            this.siwGroup.Controls.Add(this.siwFolderButton);
-            this.siwGroup.Controls.Add(this.siwHtmlCheckBox);
-            this.siwGroup.Controls.Add(this.toolsFolderLabel);
-            this.siwGroup.Controls.Add(this.toolsFolderBox);
-            this.siwGroup.Controls.Add(this.toolsFolderButton);
-            this.siwGroup.Location = new System.Drawing.Point(12, 776);
-            this.siwGroup.Name = "siwGroup";
-            this.siwGroup.Size = new System.Drawing.Size(417, 156);
-            this.siwGroup.TabIndex = 4;
-            this.siwGroup.TabStop = false;
-            this.siwGroup.Text = "Third-party report tools (not shipped)";
-            this.siwFolderLabel.AutoSize = true;
-            this.siwFolderLabel.Location = new System.Drawing.Point(17, 24);
-            this.siwFolderLabel.Name = "siwFolderLabel";
-            this.siwFolderLabel.Text = "Folder that holds SIW (System Information for Windows, optional):";
-            this.siwFolderBox.Location = new System.Drawing.Point(20, 40);
-            this.siwFolderBox.Name = "siwFolderBox";
-            this.siwFolderBox.Size = new System.Drawing.Size(298, 20);
-            this.siwFolderBox.TabIndex = 20;
-            this.siwFolderButton.Location = new System.Drawing.Point(324, 38);
-            this.siwFolderButton.Name = "siwFolderButton";
-            this.siwFolderButton.Size = new System.Drawing.Size(75, 23);
-            this.siwFolderButton.TabIndex = 21;
-            this.siwFolderButton.Text = "Select";
-            this.siwFolderButton.UseVisualStyleBackColor = true;
-            this.siwFolderButton.Click += new System.EventHandler(this.siwFolderButton_Click);
-            this.siwHtmlCheckBox.Location = new System.Drawing.Point(20, 68);
-            this.siwHtmlCheckBox.Name = "siwHtmlCheckBox";
-            this.siwHtmlCheckBox.Size = new System.Drawing.Size(379, 30);
-            this.siwHtmlCheckBox.TabIndex = 22;
-            this.siwHtmlCheckBox.Text = "Also the HTML report of SIW (SIW runs twice); off: XML report shown by LiteDeploy";
-            this.siwHtmlCheckBox.UseVisualStyleBackColor = true;
-            this.toolsFolderLabel.AutoSize = true;
-            this.toolsFolderLabel.Location = new System.Drawing.Point(17, 104);
-            this.toolsFolderLabel.Name = "toolsFolderLabel";
-            this.toolsFolderLabel.Text = "Folder of the portable tools (UninstallView, WinUpdatesView, optional):";
-            this.toolsFolderBox.Location = new System.Drawing.Point(20, 120);
-            this.toolsFolderBox.Name = "toolsFolderBox";
-            this.toolsFolderBox.Size = new System.Drawing.Size(298, 20);
-            this.toolsFolderBox.TabIndex = 23;
-            this.toolsFolderButton.Location = new System.Drawing.Point(324, 118);
-            this.toolsFolderButton.Name = "toolsFolderButton";
-            this.toolsFolderButton.Size = new System.Drawing.Size(75, 23);
-            this.toolsFolderButton.TabIndex = 24;
-            this.toolsFolderButton.Text = "Select";
-            this.toolsFolderButton.UseVisualStyleBackColor = true;
-            this.toolsFolderButton.Click += new System.EventHandler(this.toolsFolderButton_Click);
             //
             // OptionsForm
             // 
@@ -430,12 +341,12 @@ namespace LiteDeploy
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.CancelButton = this.cancelButton;
-            this.ClientSize = new System.Drawing.Size(445, 979);
+            this.ClientSize = new System.Drawing.Size(445, 777);
+            this.Controls.Add(this.showAllCheckBox);
             this.Controls.Add(this.cancelButton);
             this.Controls.Add(this.ApplyButton);
             this.Controls.Add(this.groupBox2);
             this.Controls.Add(this.updatesGroup);
-            this.Controls.Add(this.siwGroup);
             this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedSingle;
             this.Icon = ((System.Drawing.Icon)(resources.GetObject("$this.Icon")));
             this.MaximizeBox = false;
@@ -461,21 +372,18 @@ namespace LiteDeploy
         private System.Windows.Forms.CheckBox deploymentsCheckBox;
         private System.Windows.Forms.CheckBox elevatedCheckBox;
         private System.Windows.Forms.CheckBox checkUpdatesCheckBox;
-        private System.Windows.Forms.Button button3;
-        private System.Windows.Forms.Label label4;
-        private System.Windows.Forms.TextBox LogDirDisplay;
         private System.Windows.Forms.FolderBrowserDialog DirectoryBrowser;
         private System.Windows.Forms.Button ApplyButton;
         private System.Windows.Forms.Button cancelButton;
         private System.Windows.Forms.Label themeLabel;
         private System.Windows.Forms.ComboBox themeCombo;
         private System.Windows.Forms.GroupBox updatesGroup;
-        private System.Windows.Forms.Label cacheLabel;
-        private System.Windows.Forms.TextBox cacheBox;
-        private System.Windows.Forms.Button cacheButton;
-        private System.Windows.Forms.Label sharedModulesLabel;
-        private System.Windows.Forms.TextBox sharedModulesBox;
-        private System.Windows.Forms.Button sharedModulesButton;
+        private System.Windows.Forms.CheckBox webCheckBox;
+        private System.Windows.Forms.CheckBox showAllCheckBox;
+        private System.Windows.Forms.Label sharedRootLabel;
+        private System.Windows.Forms.TextBox sharedRootBox;
+        private System.Windows.Forms.Button sharedRootButton;
+        private System.Windows.Forms.Label sharedRootInfo;
         private System.Windows.Forms.Label hoursLabel;
         private System.Windows.Forms.TextBox hoursStartBox;
         private System.Windows.Forms.TextBox hoursEndBox;
@@ -492,13 +400,5 @@ namespace LiteDeploy
         private System.Windows.Forms.Label methodLabel;
         private System.Windows.Forms.ComboBox methodCombo;
         private System.Windows.Forms.CheckBox includeServersCheckBox;
-        private System.Windows.Forms.GroupBox siwGroup;
-        private System.Windows.Forms.Label siwFolderLabel;
-        private System.Windows.Forms.TextBox siwFolderBox;
-        private System.Windows.Forms.Button siwFolderButton;
-        private System.Windows.Forms.CheckBox siwHtmlCheckBox;
-        private System.Windows.Forms.Label toolsFolderLabel;
-        private System.Windows.Forms.TextBox toolsFolderBox;
-        private System.Windows.Forms.Button toolsFolderButton;
     }
 }

@@ -437,7 +437,7 @@ namespace LiteDeploy
         {
             try
             {
-                return CatalogLocation.InitialFolder(UserSettings.Current.SharedModulesFolder,
+                return CatalogLocation.InitialFolder(UserSettings.Current.ModulesFolder,
                     p => FolderCheck.Probe(p, TimeSpan.FromSeconds(5)) == FolderState.Ok, ModuleCatalog.LocalPath);
             }
             catch (Exception) { return null; }

@@ -277,7 +277,7 @@ Actions of the grid (checked computers, else the selected ones):
   and can be read. The SIW executable and its license are deleted by the worker at the end, and
   LiteDeploy removes the folder of the computer, also after an error. Reports go to
   `%LOCALAPPDATA%\LiteDeploy\siw\<computer>\<yyyyMMdd-HHmmss>.xml`, with a plain HTML view next
-  to it (`.html`); with *Also the HTML report of SIW* (off by default), SIW runs a second time
+  to it (`.html`); with `SiwHtml` of `settings.xml` (off by default), SIW runs a second time
   and its own report is kept too (`-siw.html`). One computer: the report opens at the end.
   Several: a question first, the progress window (4 at a time, *Cancel*), then a **summary** of
   chosen fields (manufacturer, model, serial number, TPM, Secure Boot, BIOS, processor, memory,
@@ -379,8 +379,10 @@ Actions of the grid (checked computers, else the selected ones):
 - **Each administrator computer** needs its own setup: the settings are kept per Windows user
   profile (`%LOCALAPPDATA%\LiteDeploy`), not shared. On every computer and for every
   administrator account that runs LiteDeploy, set once in *App > Options > Software updates* the
-  shared installer cache and the shared modules folder (type or paste the network path; *Save*
-  warns when this computer cannot read it), choose the credential (*Tools > Credentials*), then
+  shared folder of the team (type or paste the network path; *Save* warns when this computer
+  cannot read it): it is the installer cache and holds the other folders at a fixed place
+  (`LiteDeploy\modules`, `LiteDeploy\catalogs`, `SIW`, `Tools`, each optional). A folder kept
+  elsewhere is set in `settings.xml` (see *Settings outside App > Options*). Then choose the credential (*Tools > Credentials*), then
   open *Software catalog...* and *Import module instances...* the team's catalogs (from the shared
   `catalogs` folder): this writes the package list and the module parameters of that user. See
   [docs/modules.md](docs/modules.md#setting-up-another-administrator-computer).
@@ -397,7 +399,9 @@ Actions of the grid (checked computers, else the selected ones):
   `CachedInstaller` and `MsixProvision` with a `WingetId` parameter), the version of the cache
   against the latest one known to winget; *Download to the cache* puts a newer version next to
   the current file once its SHA256 and its publisher signature are checked, updates the instance
-  and moves the previous file to `OLD`. Optional daily check, report only unless the automatic
+  and moves the previous file to `OLD`. Checked in the background each time LiteDeploy opens
+  (*App > Options*, on by default; report only, progress in the status bar), and *Check* of the
+  computers then says whether the cache is current for the software checked. Optional daily check, report only unless the automatic
   download is on. Runs on the administrator's computer only; see
   [docs/modules.md](docs/modules.md#web-versions). Every instance with parameters is listed, even
   before the first check or without a `WingetId` (status *No WingetId*). On a computer where the
@@ -432,6 +436,7 @@ Actions of the grid (checked computers, else the selected ones):
   *App > Options*.
 
 ### Settings outside App > Options
+*App > Options* shows the usual settings; *Show all settings* shows the others.
 `%LOCALAPPDATA%\LiteDeploy\settings.xml` also holds settings that *App > Options* does not show.
 LiteDeploy writes a comment before each of them in the file; close LiteDeploy before editing it
 (it rewrites the file at each save).
@@ -443,6 +448,9 @@ LiteDeploy writes a comment before each of them in the file; close LiteDeploy be
 | `QueueMaxDays` | by hand only | *Update when available*: a queued computer that has not answered after this many days leaves the queue; `0`: never | `7` |
 | `UpdatesStaleDays` | by hand only | *Offline/stale* filter: last logon older than this many days; `0`: never stale | `30` |
 | `SchedulerEngine` | *Tools > Scheduled Updates* | `internal` (while LiteDeploy is open) or `windows` (Windows scheduled tasks) | `internal` |
+| `UpdateCacheShare`, `SharedModulesFolder`, `SiwFolder`, `ToolsFolder` | by hand only | the installer cache, the update modules, SIW or the portable tools when they are not at their place in the shared folder (`SharedRoot`, *App > Options*) | empty |
+| `LoggingDir` | by hand only | standalone deployments: folder of the Windows Installer logs on each computer | `C$\LiteDeploy` of the computer |
+| `SiwHtml` | by hand only | `true`: also the HTML report of SIW (SIW runs twice) | `false` |
 | `WebCheckTime` | *Tools > Web Versions* | daily check of the web versions at this time (`HH:mm`); empty: none | empty |
 | `WebAutoDownload` | *Tools > Web Versions* | the daily check downloads the new versions to the cache (else report only) | `false` |
 | `SiwPublisher` | by hand only | SIW report: `O=` of the signer of the SIW executables; any other signer is refused (here and by the worker) | `Topala Software Solutions` |

@@ -480,6 +480,45 @@ namespace LiteDeploy.Tests
             }
         }
 
+        static WebVersionFreshness Freshness(out int count, bool isRunning, params WebVersionEntry[] rows)
+        {
+            List<UpdatePackage> packages = new List<UpdatePackage>
+            {
+                UpdatePackage.Parse("Contoso.WingetApp"),
+                UpdatePackage.Parse("module:CachedInstaller/AppA"),
+                UpdatePackage.Parse("module:CachedInstaller/AppB")
+            };
+            return WebVersionChecker.FreshnessOf(packages, rows, isRunning, new DateTime(2026, 12, 28, 9, 0, 0), out count);
+        }
+
+        static WebVersionEntry Row(String key, WebVersionStatus status, int hoursAgo)
+        {
+            return new WebVersionEntry { Key = key, Status = status, Checked = new DateTime(2026, 12, 28, 9, 0, 0).AddHours(-hoursAgo) };
+        }
+
+        [TestMethod]
+        public void Freshness_OfTheSoftwareChecked()
+        {
+            int count;
+            WebVersionEntry a = Row("cachedinstaller/appa", WebVersionStatus.UpToDate, 1);
+            Assert.AreEqual(WebVersionFreshness.NotConcerned, Freshness(out count, true), "winget packages only: read live");
+            Assert.AreEqual(WebVersionFreshness.NotConcerned, Freshness(out count, false, Row("CachedInstaller/Other", WebVersionStatus.NewerOnWeb, 1)), "not in the profile");
+            Assert.AreEqual(WebVersionFreshness.Running, Freshness(out count, true, a));
+
+            Assert.AreEqual(WebVersionFreshness.UpToDate, Freshness(out count, false, a, Row("CachedInstaller/AppB", WebVersionStatus.UpToDate, 2)));
+            Assert.AreEqual(2, count);
+            Assert.AreEqual(WebVersionFreshness.NewerOnWeb, Freshness(out count, false, a, Row("CachedInstaller/AppB", WebVersionStatus.NewerOnWeb, 2)));
+            Assert.AreEqual(1, count);
+            Assert.AreEqual(WebVersionFreshness.RefreshNeeded, Freshness(out count, false, a, Row("CachedInstaller/AppB", WebVersionStatus.UpToDate, 25)), "older than a day");
+            Assert.AreEqual(1, count);
+            Assert.AreEqual(WebVersionFreshness.RefreshNeeded, Freshness(out count, false, a, new WebVersionEntry { Key = "CachedInstaller/AppB", Status = WebVersionStatus.NotChecked }));
+            Assert.AreEqual(WebVersionFreshness.Unverified, Freshness(out count, false, a, new WebVersionEntry { Key = "CachedInstaller/AppB", Status = WebVersionStatus.NoWingetId }), "nothing to refresh without a WingetId");
+            Assert.AreEqual(WebVersionFreshness.Unverified, Freshness(out count, false, a, Row("CachedInstaller/AppB", WebVersionStatus.Error, 1)), "never said to be up to date");
+
+            Assert.IsNull(WebVersionChecker.FreshnessText(WebVersionFreshness.NotConcerned, 0));
+            StringAssert.Contains(WebVersionChecker.FreshnessText(WebVersionFreshness.RefreshNeeded, 3), "3");
+        }
+
         [TestMethod]
         public void UserSettings_WebCheck_RoundTrip()
         {

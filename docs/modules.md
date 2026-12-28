@@ -148,9 +148,26 @@ The winget packages of the same tool (7-Zip, Notepad++, VLC) are in the example 
 They are signed with the release. Until the release is signed (`SIGNING_CERTIFICATE` secret),
 the worker refuses them, except with `AllowUnsignedModules` for a test.
 
+## Shared folder of the team
+
+One folder in *App > Options > Software updates* (`SharedRoot`), `\\server\share`:
+
+```text
+\\server\share\            installer cache (see below)
+  LiteDeploy\modules\      update modules of the team
+  LiteDeploy\catalogs\     catalogs of module instances
+  SIW\                     SIW (not shipped)
+  Tools\                   portable report tools (not shipped)
+```
+
+Every folder but the first is optional. A folder kept elsewhere is set in
+`settings.xml` (LiteDeploy closed), where a comment describes each setting. **Permissions**: when the computers may write to the cache, give them the write access on
+the folders of the products only, never on `LiteDeploy`, `SIW` and `Tools`: only the administrators
+who publish write there.
+
 ## Shared installer cache
 
-Optional (*App > Options > Software updates*): a shared folder, `\\server\share`. The worker
+Optional: the shared folder of the team. The worker
 gives it to the modules (`LITEDEPLOY_CACHE`); `AdobeReader` and `OnePassword` take their
 installer from `<cache>\Adobe` or `<cache>\1Password` when a copy is there, and put the one
 they download there for the other computers (one writer at a time, `.lock`). The signature of
@@ -310,8 +327,8 @@ dialog opens:
 Any other file can be chosen.
 
 The catalog only serves the administrators' LiteDeploy: the computers never read it (the values
-travel in the parameter files, like any parameter). Keep the shared `catalogs` folder out of the
-installer cache and give it the permissions of the shared modules folder (write access for the
+travel in the parameter files, like any parameter). Give the shared `catalogs` folder the
+permissions of the shared modules folder, not those of the installer cache (write access for the
 administrators who publish, read access for the others): whoever can write a catalog chooses the
 files and arguments that the administrators import.
 
@@ -663,6 +680,17 @@ the download stops with a clear message and nothing changes. `module-settings.xm
 administrator: another administrator who uses the same instances must update its `File` too (for
 example by importing the team's catalog again).
 
+### Check at start-up, state at each Check
+
+*App > Options > Refresh the software versions (winget) when the application starts* (on by default,
+`WebCheckOnStartup`) runs the same check in the background when LiteDeploy opens: report only,
+progress in the status bar, nothing when no instance has a `WingetId`.
+
+*Check* of the computers then says, in the status bar and the console, whether the cache is current for
+the software checked: up to date, newer on the web, to refresh (no result, or older than 24 hours),
+not comparable, or refresh in progress. It never blocks the check. The winget packages are not
+concerned: each computer asks winget at every check.
+
 ### Daily check
 
 In the window: *Check web versions every day at HH:mm* runs the check once a day while LiteDeploy
@@ -679,17 +707,16 @@ computer, for each administrator account, once:
 
 | What | Where | File |
 |---|---|---|
-| Shared installer cache (network path) | *App > Options > Software updates* | `settings.xml` (`UpdateCacheShare`) |
-| Shared modules folder (network path) | *App > Options > Software updates* | `settings.xml` (`SharedModulesFolder`) |
+| Shared folder of the team (network path) | *App > Options > Software updates* | `settings.xml` (`SharedRoot`) |
+| A folder that is elsewhere (cache, modules, SIW, tools) | by hand | `settings.xml` (`UpdateCacheShare`, `SharedModulesFolder`, `SiwFolder`, `ToolsFolder`) |
 | Credential of the software updates | *Tools > Credentials*, then *App > Options* | Windows Credential Manager, `settings.xml` (`UpdateCredential`) |
 | Include servers, remote method, business hours | *App > Options > Software updates* | `settings.xml` |
 | Software catalog | *Software catalog...* (tool bar of the main window) | `packages.txt` |
 | Module parameters (instances) | *Software catalog... > Import module instances...* (or *Parameters...*) | `module-settings.xml` |
 
-1. Type or paste the network paths of the cache and of the shared modules folder (the boxes show
-   the expected form; *Select* starts at the typed path, shares are under *Network*). *Save*
-   checks that this computer can read them with this account and warns otherwise (*Save anyway*
-   keeps them, for a share that is down for a moment).
+1. Type or paste the network path of the shared folder of the team (the box shows the expected form; *Select* starts at the typed path, shares are under *Network*). *Save*
+   checks that this computer can read it with this account and warns otherwise (*Save anyway*
+   keeps it, for a share that is down for a moment).
 2. Add the credential and choose it.
 3. Open *Software catalog...*, *Import module instances...*: the dialog opens the shared `catalogs` folder
    next to the shared modules folder (see *Catalog*). Import each catalog of the team; secret
