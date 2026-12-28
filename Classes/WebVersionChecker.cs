@@ -199,7 +199,14 @@ namespace LiteDeploy
 
         /// <summary>One check or download at a time (window and daily check): false when one runs already.</summary>
         static public bool TryBegin() { return Interlocked.CompareExchange(ref running, 1, 0) == 0; }
-        static public void End() { Interlocked.Exchange(ref running, 0); }
+        static public void End()
+        {
+            Interlocked.Exchange(ref running, 0);
+            EventHandler handler = Finished;
+            if (handler != null) handler(null, EventArgs.Empty);
+        }
+        /// <summary>A check or a download ended, on its own thread: an open window reads the results again.</summary>
+        static public event EventHandler Finished;
         /// <summary>A check or a download is under way.</summary>
         static public bool IsRunning { get { return Volatile.Read(ref running) != 0; } }
 
@@ -445,6 +452,13 @@ namespace LiteDeploy
             return "show --id " + wingetId + " -e --source winget --architecture x64"
                 + (String.IsNullOrEmpty(installerType) ? "" : " --installer-type " + installerType)
                 + " --accept-source-agreements --disable-interactivity";
+        }
+
+        /// <summary>Arguments of "winget show" for the latest version of a package, whatever its installer. Pure logic, unit-tested.</summary>
+        static public String LatestArguments(String wingetId)
+        {
+            if (!IsValidWingetId(wingetId)) throw new ArgumentException("Invalid winget package Id.", "wingetId");
+            return "show --id " + wingetId + " -e --source winget --accept-source-agreements --disable-interactivity";
         }
 
         static public bool IsValidWingetId(String id)
@@ -740,6 +754,29 @@ namespace LiteDeploy
             return e;
         }
 
+        /// <summary>Latest version of a winget package (software catalog): UpToDate with its WebVersion, NotFound, or Error.</summary>
+        static public WebVersionEntry CheckLatest(WebVersionTarget t, String winget)
+        {
+            if (winget == null) return ErrorEntry(t, Localization.T("WebVersions.NoWinget", "winget is not available on this computer."));
+            int exitCode;
+            WingetShowInfo info = WingetShowParser.Parse(RunWinget(winget, LatestArguments(t.WingetId), TimeSpan.FromMinutes(2), out exitCode));
+            WebVersionEntry e = ErrorEntry(t, null);
+            if (info.Found && !String.IsNullOrEmpty(info.Version))
+            {
+                e.Status = WebVersionStatus.UpToDate;
+                e.WebVersion = info.Version;
+            }
+            else if (exitCode == WingetClient.NoPackageFound)
+            {
+                e.Status = WebVersionStatus.NotFound;
+                e.Message = Localization.F("WebVersions.NotInWinget", "{0} is not in the winget source.", t.WingetId);
+            }
+            else e.Message = exitCode == -1
+                ? Localization.T("WebVersions.WingetTimeout", "winget did not answer within 2 minutes.")
+                : "winget " + WingetClient.Hex(exitCode) + ": " + WingetClient.Describe(exitCode);
+            return e;
+        }
+
         /// <summary>Full path of the file of the instance in the cache; throws with the reason.</summary>
         static public String CacheFileOf(WebVersionTarget t, String cacheRoot)
         {
@@ -920,14 +957,28 @@ namespace LiteDeploy
         // ---- Check at start-up, daily check -----------------------------------------------------
 
         /// <summary>
-        /// The daily check (main window timer): report only, unless "Download new versions
+        /// The daily check (main window timer), with the latest versions of the software catalog: report only, unless "Download new versions
         /// automatically" is on. Each step is reported to <paramref name="progress"/> (status line of the
         /// main window). Returns a one-line summary for the console. <paramref name="daily"/>: false for the
         /// check at start-up, which does not count as the daily one.
         /// </summary>
         static public String RunScheduled(bool autoDownload, IProgress<WebVersionProgress> progress = null, bool daily = true)
         {
-            WebVersionResults results = CheckAll(progress, CancellationToken.None);
+            int read;
+            WebVersionResults results = CatalogVersions.RefreshAll(UpdateRunner.LoadPackages(), progress, CancellationToken.None, out read);
+            String catalog = Localization.F("CatalogVersions.Read", "Catalog: latest version of {0} winget package(s) read.", read);
+            if (results == null)
+            {
+                // No shared cache to compare
+                if (daily)
+                {
+                    results = WebVersionResults.Load(WebVersionResults.DefaultPath);
+                    results.LastScheduledCheck = DateTime.Now;
+                    try { results.Save(WebVersionResults.DefaultPath); }
+                    catch (Exception ex) { Log("  results file: " + ex.Message); }
+                }
+                return catalog;
+            }
             int newer = results.Entries.Count(e => e.Status == WebVersionStatus.NewerOnWeb);
             int downloaded = 0, failed = 0;
             if (autoDownload)
@@ -948,9 +999,9 @@ namespace LiteDeploy
             if (daily) results.LastScheduledCheck = DateTime.Now;
             try { results.Save(WebVersionResults.DefaultPath); }
             catch (Exception ex) { Log("  results file: " + ex.Message); }
-            return autoDownload
+            return (autoDownload
                 ? Localization.F("WebVersions.ScheduledDownload", "Web versions checked: {0} newer on the web, {1} downloaded to the cache, {2} failed.", newer, downloaded, failed)
-                : Localization.F("WebVersions.ScheduledReport", "Web versions checked: {0} newer on the web (Tools > Web versions...).", newer);
+                : Localization.F("WebVersions.ScheduledReport", "Web versions checked: {0} newer on the web (Tools > Web versions...).", newer)) + " " + catalog;
         }
     }
 }

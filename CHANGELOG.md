@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - *App > Options > Refresh the software versions (winget) when the application starts* (on by default):
   the check of *Tools > Web versions...* runs in the background when LiteDeploy opens, report only, with
   its progress in the status bar; the window stays usable.
+- *Software catalog...*: column *Latest version*, and *Refresh versions*. The winget packages are asked to
+  winget on this computer, the module instances come from the check of the shared cache (with the
+  version of the cache when it is older). Refreshed at start-up and by the daily check too; for
+  information only, nothing is downloaded.
 - *Check* says in the status bar and the console whether the versions of the shared cache are current for
   the software checked: up to date, newer on the web, to refresh (never checked or older than 24 hours),
   or refresh in progress. A click on it opens *Web versions*. The winget packages are not concerned: each

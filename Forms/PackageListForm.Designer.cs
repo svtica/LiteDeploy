@@ -38,6 +38,8 @@ namespace LiteDeploy
             this.idColumn = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.processesColumn = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.labelColumn = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.latestColumn = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.refreshButton = new System.Windows.Forms.Button();
             this.parametersButton = new System.Windows.Forms.Button();
             this.profilePanel = new System.Windows.Forms.FlowLayoutPanel();
             this.actionPanel = new System.Windows.Forms.FlowLayoutPanel();
@@ -154,7 +156,8 @@ namespace LiteDeploy
             this.packagesGrid.Columns.AddRange(new System.Windows.Forms.DataGridViewColumn[] {
             this.idColumn,
             this.processesColumn,
-            this.labelColumn});
+            this.labelColumn,
+            this.latestColumn});
             this.packagesGrid.Location = new System.Drawing.Point(12, 248);
             this.packagesGrid.Name = "packagesGrid";
             this.packagesGrid.RowHeadersWidth = 24;
@@ -165,6 +168,11 @@ namespace LiteDeploy
             this.processesColumn.HeaderText = "Processes to close";
             this.processesColumn.Name = "processesColumn";
             this.labelColumn.HeaderText = "Label";
+            this.latestColumn.HeaderText = "Latest version";
+            this.latestColumn.Name = "latestColumn";
+            this.latestColumn.ReadOnly = true;
+            this.latestColumn.FillWeight = 70F;
+            this.packagesGrid.CellFormatting += new System.Windows.Forms.DataGridViewCellFormattingEventHandler(this.packagesGrid_CellFormatting);
             this.labelColumn.Name = "labelColumn";
             this.packagesGrid.CurrentCellChanged += new System.EventHandler(this.packagesGrid_CurrentCellChanged);
             this.packagesGrid.KeyDown += new System.Windows.Forms.KeyEventHandler(this.packagesGrid_KeyDown);
@@ -172,7 +180,7 @@ namespace LiteDeploy
             // profilePanel
             //
             this.profilePanel.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left) | System.Windows.Forms.AnchorStyles.Right)));
-            this.profilePanel.Controls.AddRange(new System.Windows.Forms.Control[] { this.newProfileButton, this.renameProfileButton, this.deleteProfileButton, this.importButton, this.exportButton });
+            this.profilePanel.Controls.AddRange(new System.Windows.Forms.Control[] { this.newProfileButton, this.renameProfileButton, this.deleteProfileButton, this.importButton, this.exportButton, this.refreshButton });
             this.profilePanel.Location = new System.Drawing.Point(12, 392);
             this.profilePanel.Name = "profilePanel";
             this.profilePanel.Size = new System.Drawing.Size(660, 30);
@@ -201,6 +209,12 @@ namespace LiteDeploy
             this.importButton.Text = "Import a list...";
             this.importButton.UseVisualStyleBackColor = true;
             this.importButton.Click += new System.EventHandler(this.importButton_Click);
+            this.refreshButton.AutoSize = true;
+            this.refreshButton.MinimumSize = new System.Drawing.Size(90, 25);
+            this.refreshButton.Name = "refreshButton";
+            this.refreshButton.Text = "Refresh versions";
+            this.refreshButton.UseVisualStyleBackColor = true;
+            this.refreshButton.Click += new System.EventHandler(this.refreshButton_Click);
             this.exportButton.AutoSize = true;
             this.exportButton.MinimumSize = new System.Drawing.Size(90, 25);
             this.exportButton.Name = "exportButton";
@@ -327,6 +341,8 @@ namespace LiteDeploy
         private System.Windows.Forms.DataGridViewTextBoxColumn idColumn;
         private System.Windows.Forms.DataGridViewTextBoxColumn processesColumn;
         private System.Windows.Forms.DataGridViewTextBoxColumn labelColumn;
+        private System.Windows.Forms.DataGridViewTextBoxColumn latestColumn;
+        private System.Windows.Forms.Button refreshButton;
         private System.Windows.Forms.Button parametersButton;
         private System.Windows.Forms.Button importCatalogButton;
         private System.Windows.Forms.Button webVersionsButton;

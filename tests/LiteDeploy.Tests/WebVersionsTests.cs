@@ -480,6 +480,49 @@ namespace LiteDeploy.Tests
             }
         }
 
+        [TestMethod]
+        public void CatalogVersions_TargetsTextsAndKnownVersions()
+        {
+            List<WebVersionTarget> targets = CatalogVersions.Targets(new[]
+            {
+                UpdatePackage.Parse("Contoso.WingetApp | | Winget App"), UpdatePackage.Parse("module:CachedInstaller/AppA"), UpdatePackage.Parse("module:PowerShell7")
+            });
+            Assert.AreEqual("Contoso.WingetApp", targets.Single().WingetId, "winget packages only");
+            Assert.AreEqual("Winget App", targets[0].Product);
+            Assert.AreEqual("show --id Contoso.WingetApp -e --source winget --accept-source-agreements --disable-interactivity", WebVersionChecker.LatestArguments("Contoso.WingetApp"));
+            Assert.ThrowsException<ArgumentException>(() => WebVersionChecker.LatestArguments("a b"));
+
+            WebVersionEntry old = new WebVersionEntry { Key = targets[0].Key, WingetId = "Contoso.WingetApp", WebVersion = "1.0", Status = WebVersionStatus.UpToDate };
+            Dictionary<String, WebVersionEntry> found = new Dictionary<String, WebVersionEntry> { { old.Key, new WebVersionEntry { Key = old.Key, Status = WebVersionStatus.Error } } };
+            Assert.AreSame(old, CatalogVersions.KeepKnown(new[] { old }, found)[old.Key], "an error keeps the version known before");
+            found[old.Key] = new WebVersionEntry { Key = old.Key, WebVersion = "1.1", Status = WebVersionStatus.UpToDate };
+            Assert.AreEqual("1.1", CatalogVersions.KeepKnown(new[] { old }, found)[old.Key].WebVersion);
+
+            WebVersionEntry cached = new WebVersionEntry { Key = "CachedInstaller/AppA", WebVersion = "2.5", CacheVersion = "2.4", Status = WebVersionStatus.NewerOnWeb };
+            Dictionary<String, WebVersionEntry> known = CatalogVersions.ById(new[] { old }, new[] { cached });
+            Assert.AreEqual("1.0", CatalogVersions.Text(known["contoso.wingetapp"]));
+            Assert.AreEqual("2.5 (cache: 2.4)", CatalogVersions.Text(known["module:CachedInstaller/AppA"]));
+            Assert.AreEqual("", CatalogVersions.Text(null));
+            Assert.AreEqual("", CatalogVersions.Text(new WebVersionEntry { Status = WebVersionStatus.NoWingetId }));
+        }
+
+        [TestMethod]
+        public void CatalogVersions_Part_CountsAfterThePartsBefore()
+        {
+            WebVersionProgress seen = null;
+            new CatalogVersions.Part(new Direct(p => seen = p), 10, 14).Report(new WebVersionProgress { Index = 2, Done = 1, Total = 4 });
+            Assert.AreEqual(12, seen.Index);
+            Assert.AreEqual(11, seen.Done);
+            Assert.AreEqual(14, seen.Total);
+        }
+
+        sealed class Direct : IProgress<WebVersionProgress>
+        {
+            readonly Action<WebVersionProgress> action;
+            public Direct(Action<WebVersionProgress> action) { this.action = action; }
+            public void Report(WebVersionProgress p) { action(p); }
+        }
+
         static WebVersionFreshness Freshness(out int count, bool isRunning, params WebVersionEntry[] rows)
         {
             List<UpdatePackage> packages = new List<UpdatePackage>
