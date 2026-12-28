@@ -9,7 +9,10 @@
 //          are saved (exists and readable from this computer, with a time
 //          limit for an unreachable server), and the default folder of the
 //          catalogs (a "catalogs" folder next to the shared modules folder,
-//          so every administrator imports the same catalogs). Unit-tested.
+//          so every administrator imports the same catalogs). One shared
+//          folder is enough: SharedLayout gives the place of the modules, of
+//          the catalogs, of SIW and of the portable tools in it, unless a
+//          folder is set apart in the settings. Unit-tested.
 // -----------------------------------------------------------------------------
 using System;
 using System.IO;
@@ -89,6 +92,66 @@ namespace LiteDeploy
         public static String StartFolder(String current)
         {
             return String.IsNullOrWhiteSpace(current) ? null : current.Trim();
+        }
+    }
+
+    /// <summary>
+    /// What the shared folder of the team (UserSettings.SharedRoot) holds: the installer cache is the folder itself,
+    /// the rest has a fixed place in it. A folder set apart in the settings wins over its place in the shared folder.
+    /// Pure logic, unit-tested.
+    /// </summary>
+    public static class SharedLayout
+    {
+        /// <summary>The installer cache: the shared folder itself.</summary>
+        public const String Cache = "";
+        public const String Modules = @"LiteDeploy\modules";
+        public const String Siw = "SIW";
+        public const String Tools = "Tools";
+
+        /// <summary>The folder in use: <paramref name="own"/> when it is set, else its place in the shared folder, else "".</summary>
+        public static String Resolve(String own, String root, String place)
+        {
+            if (!String.IsNullOrWhiteSpace(own)) return own.Trim();
+            String shared = Trim(root);
+            return shared.Length == 0 || place.Length == 0 ? shared : shared + (char)0x5C + place;
+        }
+
+        /// <summary>
+        /// Settings of a version without SharedRoot: the installer cache becomes the shared folder, and the other
+        /// folders are kept as set, except those already at their place in it.
+        /// </summary>
+        public static void Migrate(UserSettings s)
+        {
+            if (Trim(s.SharedRoot).Length == 0 && Trim(s.UpdateCacheShare).Length > 0) s.SharedRoot = s.UpdateCacheShare.Trim();
+            Simplify(s);
+        }
+
+        /// <summary>Clears each folder set apart that is the very place it has in the shared folder.</summary>
+        public static void Simplify(UserSettings s)
+        {
+            s.UpdateCacheShare = Apart(s.UpdateCacheShare, s.SharedRoot, Cache);
+            s.SharedModulesFolder = Apart(s.SharedModulesFolder, s.SharedRoot, Modules);
+            s.SiwFolder = Apart(s.SiwFolder, s.SharedRoot, Siw);
+            s.ToolsFolder = Apart(s.ToolsFolder, s.SharedRoot, Tools);
+        }
+
+        /// <summary>How many folders are set apart from the shared folder.</summary>
+        public static int CountApart(UserSettings s)
+        {
+            int count = 0;
+            foreach (String own in new[] { s.UpdateCacheShare, s.SharedModulesFolder, s.SiwFolder, s.ToolsFolder })
+                if (!String.IsNullOrWhiteSpace(own)) count++;
+            return count;
+        }
+
+        static String Apart(String own, String root, String place)
+        {
+            return Trim(own).Equals(Resolve(null, root, place), StringComparison.OrdinalIgnoreCase) ? "" : (own ?? "").Trim();
+        }
+
+        static String Trim(String path)
+        {
+            return (path ?? "").Trim().TrimEnd((char)0x5C, '/');
         }
     }
 

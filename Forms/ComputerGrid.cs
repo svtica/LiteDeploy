@@ -1030,12 +1030,17 @@ namespace LiteDeploy
             CheckComputers(targets);
         }
 
+        /// <summary>A check of computers starts, for these packages (the main window tells whether the versions of the shared cache are current).</summary>
+        internal event Action<List<UpdatePackage>> CheckStarted;
+
         /// <summary>Check of these computers (paused ones left out): the toolbar, F5, and "Check" of the actions (Ctrl+F5).</summary>
         void CheckComputers(List<String> targets)
         {
             if (pending > 0 || targets.Count == 0) return;
             if (!OfferCredential()) return;
             LoadPackages();
+            Action<List<UpdatePackage>> handler = CheckStarted;
+            if (handler != null) handler(packages.ToList());
             Start("scan", targets.Where(c => !IsPaused(c)).Select(c => new Job { Computer = c, Packages = packages.ToList() }).ToList());
         }
 

@@ -258,7 +258,7 @@ namespace LiteDeploy
         // Info line, and the notice when the cache or the instances are missing for this Windows user
         void UpdateInfo()
         {
-            String cache = UserSettings.Current.UpdateCacheShare;
+            String cache = UserSettings.Current.CacheFolder;
             infoLabel.Text = Localization.F("WebVersionsForm.Info",
                 "Instances of CachedInstaller and MsixProvision: version of their file in the shared cache ({0}) against the latest version known to winget (WingetId parameter). Checked from this computer only.",
                 String.IsNullOrWhiteSpace(cache) ? Localization.T("WebVersionsForm.NoCache", "none set") : cache);
@@ -590,7 +590,7 @@ namespace LiteDeploy
             }
 
             SetBusy(true, WebVersionOperation.Download, Localization.T("WebVersionsForm.Downloading", "Downloading..."));
-            String cache = UserSettings.Current.UpdateCacheShare;
+            String cache = UserSettings.Current.CacheFolder;
             IProgress<WebVersionProgress> progress = new Progress<WebVersionProgress>(OnProgress);
             CancellationToken token = cancel.Token;
             WebVersionResults target = results;

@@ -52,6 +52,20 @@ namespace LiteDeploy.Tests
         }
 
         [TestMethod]
+        public void ToXml_FoldersInUseNotSaved_OnlyWhatWasSet()
+        {
+            XmlDocument doc = UserSettings.ToXml(new UserSettings { SharedRoot = @"\\server\share" });
+            Assert.AreEqual(@"\\server\share", doc.DocumentElement["SharedRoot"].InnerText);
+            Assert.AreEqual("", doc.DocumentElement["UpdateCacheShare"].InnerText);
+            foreach (String name in new[] { "CacheFolder", "ModulesFolder", "SiwSourceFolder", "PortableToolsFolder" })
+                Assert.IsNull(doc.DocumentElement[name], name);
+            // An older settings.xml: the usual settings only, web check at start-up
+            UserSettings old = (UserSettings)new XmlSerializer(typeof(UserSettings)).Deserialize(new StringReader("<LiteDeploySettings />"));
+            Assert.IsFalse(old.OptionsShowAll);
+            Assert.IsTrue(old.WebCheckOnStartup);
+        }
+
+        [TestMethod]
         public void UpdatesParallelism_DefaultAndBounds()
         {
             Assert.AreEqual(4, new UserSettings().UpdatesParallelism, "4 computers at a time, as before the option");

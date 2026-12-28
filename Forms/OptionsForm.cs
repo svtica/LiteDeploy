@@ -3,20 +3,22 @@
 // File:    OptionsForm.cs
 // Author:  LiteDeploy contributors
 // Date:    2025-05-30
-// Purpose: Options window: language, MSI logging folder, Active Directory
-//          refresh and update check at start-up (saved per user by UserSettings).
-//          The shared folders of the software updates are typed (a hint shows
-//          the expected form), the folder dialog starts at the typed value, and
-//          Save warns (Save anyway) when one cannot be read from this computer.
-//          SIW report: the folder that holds SIW (checked the same way, then
-//          its executables and their signature) and the HTML option; the
-//          folder of the portable report tools (same check, then the
-//          signature of each tool of the table it holds). The settings
-//          scroll above a bar that keeps Save and Cancel visible; a window
-//          taller than the screen is shortened to fit it.
+// Purpose: Options window (settings of the Windows user, UserSettings). The
+//          usual settings only, unless "Show all settings" is checked: the
+//          rows of the others are hidden and the window shrinks.
+//          One folder: the shared folder of the team, whose layout is fixed
+//          (SharedLayout). A folder set apart is edited in settings.xml only;
+//          the window says so when there is one. The path is typed (a hint
+//          shows the expected form), the folder dialog starts at the typed
+//          value, and Save warns (Save anyway) when a folder in use cannot be
+//          read from this computer, or when SIW or a portable tool is not
+//          signed by its publisher. The settings scroll above a bar that
+//          keeps Save and Cancel visible; a window taller than the screen is
+//          shortened to fit it.
 // -----------------------------------------------------------------------------
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Windows.Forms;
 
 namespace LiteDeploy
@@ -32,22 +34,122 @@ namespace LiteDeploy
             MakeScrollable();
             Localization.Apply(this);
             Theme.Apply(this);
-            Load += (s, e) => FitScreen();
+            Load += (s, e) =>
+            {
+                MeasureRows();
+                LayoutRows();
+                CenterToParent();
+                KeepOnScreen();
+                showAllCheckBox.CheckedChanged += (s2, e2) => { LayoutRows(); KeepOnScreen(); };
+            };
+        }
+
+        // ---- Usual settings, or all of them -----------------------------------------------------
+
+        /// <summary>One line of settings: its controls and their place in the designer, hidden with the usual settings only unless Usual.</summary>
+        sealed class SettingRow
+        {
+            public Control[] Controls;
+            public bool Usual;
+            public int[] Tops;
+            /// <summary>Top of the row in the designer, and the height it takes (down to the next row, or to the bottom of its group).</summary>
+            public int Top, Height;
+        }
+
+        Panel content, bar;
+        int normalWidth;
+        const int GroupGap = 6;
+        readonly List<KeyValuePair<GroupBox, List<SettingRow>>> groups = new List<KeyValuePair<GroupBox, List<SettingRow>>>();
+
+        static SettingRow Usual(params Control[] controls) { return new SettingRow { Controls = controls, Usual = true }; }
+        static SettingRow Other(params Control[] controls) { return new SettingRow { Controls = controls }; }
+
+        // Once the window is scaled (Load): the rows of each group, from top to bottom
+        void MeasureRows()
+        {
+            normalWidth = Width;
+            AddGroup(groupBox2,
+                Usual(languageLabel, languageCombo, themeLabel, themeCombo),
+                Other(AutoUpADOnStartCheckBox),
+                Other(deploymentsCheckBox),
+                Usual(checkUpdatesCheckBox),
+                Usual(webCheckBox),
+                Other(elevatedCheckBox));
+            SettingRow unsigned = Other(unsignedModulesCheckBox);
+            unsigned.Usual = unsignedModulesCheckBox.Checked;   // never on without being seen
+            AddGroup(updatesGroup,
+                Usual(sharedRootLabel, sharedRootBox, sharedRootButton, sharedRootInfo),
+                Usual(hoursLabel, hoursStartBox, hoursEndBox),
+                unsigned,
+                Usual(accountLabel, accountCombo),
+                Other(methodLabel, methodCombo),
+                Other(includeServersCheckBox),
+                Other(parallelLabel, parallelBox),
+                Other(warnLabel, warnBox),
+                Other(postponeCheckBox),
+                Other(messageLanguageLabel, messageLanguageCombo));
+        }
+
+        void AddGroup(GroupBox group, params SettingRow[] rows)
+        {
+            foreach (SettingRow r in rows)
+            {
+                r.Tops = r.Controls.Select(c => c.Top).ToArray();
+                r.Top = r.Tops.Min();
+            }
+            for (int i = 0; i < rows.Length; i++)
+                rows[i].Height = (i + 1 < rows.Length ? rows[i + 1].Top : group.Height) - rows[i].Top;
+            groups.Add(new KeyValuePair<GroupBox, List<SettingRow>>(group, rows.ToList()));
+        }
+
+        // Shows the rows asked for, one under the other, and fits the window to them
+        void LayoutRows()
+        {
+            bool all = showAllCheckBox.Checked;
+            content.SuspendLayout();
+            content.AutoScrollPosition = System.Drawing.Point.Empty;
+            int groupTop = groupBox2.Left;   // same margin above as on the left
+            int bottom = groupTop;
+            foreach (KeyValuePair<GroupBox, List<SettingRow>> g in groups)
+            {
+                int top = g.Value[0].Top;
+                foreach (SettingRow r in g.Value)
+                {
+                    bool shown = all || r.Usual;
+                    for (int i = 0; i < r.Controls.Length; i++)
+                    {
+                        r.Controls[i].Visible = shown;
+                        if (shown) r.Controls[i].Top = top + r.Tops[i] - r.Top;
+                    }
+                    if (shown) top += r.Height;
+                }
+                g.Key.Visible = all || g.Value.Any(r => r.Usual);
+                if (!g.Key.Visible) continue;
+                g.Key.Top = groupTop;
+                g.Key.Height = top;
+                bottom = g.Key.Bottom;
+                groupTop = bottom + GroupGap;
+            }
+            content.ResumeLayout(true);
+            Width = normalWidth;
+            ClientSize = new System.Drawing.Size(ClientSize.Width, bottom + content.AutoScrollMargin.Height + bar.Height);
+            FitScreen();
+            UpdateSharedInfo();
         }
 
         // The settings scroll above a bar that keeps Save and Cancel in view (low screen resolutions)
         void MakeScrollable()
         {
-            int barTop = siwGroup.Bottom + 4;
-            Panel bar = new Panel { Dock = DockStyle.Bottom, Height = ClientSize.Height - barTop };
-            Panel content = new Panel { Dock = DockStyle.Fill, AutoScroll = true, AutoScrollMargin = new System.Drawing.Size(0, 8) };
+            int barTop = updatesGroup.Bottom + 4;
+            bar = new Panel { Dock = DockStyle.Bottom, Height = ClientSize.Height - barTop };
+            content = new Panel { Dock = DockStyle.Fill, AutoScroll = true, AutoScrollMargin = new System.Drawing.Size(0, 8) };
             SuspendLayout();
-            foreach (Control c in new Control[] { groupBox2, updatesGroup, siwGroup })
+            foreach (Control c in new Control[] { groupBox2, updatesGroup })
             {
                 Controls.Remove(c);
                 content.Controls.Add(c);
             }
-            foreach (Button b in new[] { ApplyButton, cancelButton })
+            foreach (Control b in new Control[] { showAllCheckBox, ApplyButton, cancelButton })
             {
                 Controls.Remove(b);
                 b.Top -= barTop;
@@ -66,7 +168,7 @@ namespace LiteDeploy
             return Math.Max(200, Math.Min(wanted, available - Margin));
         }
 
-        // Taller than the screen: the window fits it (the settings scroll), wider by the scroll bar, centered again
+        // Taller than the screen: the window fits it (the settings scroll), wider by the scroll bar
         void FitScreen()
         {
             System.Drawing.Rectangle area = Screen.FromControl(Owner ?? (Control)this).WorkingArea;
@@ -74,7 +176,11 @@ namespace LiteDeploy
             if (height >= Height) return;
             Height = height;
             Width += SystemInformation.VerticalScrollBarWidth;
-            CenterToParent();
+        }
+
+        void KeepOnScreen()
+        {
+            System.Drawing.Rectangle area = Screen.FromControl(Owner ?? (Control)this).WorkingArea;
             if (Top < area.Top) Top = area.Top;
             if (Bottom > area.Bottom) Top = Math.Max(area.Top, area.Bottom - Height);
         }
@@ -83,14 +189,14 @@ namespace LiteDeploy
         {
             UserSettings current = UserSettings.Current;
             languageCombo.SelectedIndex = Math.Max(0, Array.IndexOf(Languages, current.Language));
-            LogDirDisplay.Text = current.LoggingDir;
             AutoUpADOnStartCheckBox.Checked = current.AutoUpdateAdOnStartup;
             checkUpdatesCheckBox.Checked = current.CheckUpdatesOnStartup;
             deploymentsCheckBox.Checked = current.ShowStandaloneDeployments;
             elevatedCheckBox.Checked = current.StartElevated;
             themeCombo.SelectedIndex = Math.Max(0, Array.IndexOf(Themes, current.Theme));
-            cacheBox.Text = current.UpdateCacheShare ?? "";
-            sharedModulesBox.Text = current.SharedModulesFolder ?? "";
+            webCheckBox.Checked = current.WebCheckOnStartup;
+            showAllCheckBox.Checked = current.OptionsShowAll;
+            sharedRootBox.Text = current.SharedRoot ?? "";
             hoursStartBox.Text = current.BusinessHoursStart;
             hoursEndBox.Text = current.BusinessHoursEnd;
             unsignedModulesCheckBox.Checked = current.AllowUnsignedModules;
@@ -104,13 +210,7 @@ namespace LiteDeploy
                 "English",
                 Localization.T("OptionsForm.MessageLanguageComputer", "Language of the Windows of each computer") });
             messageLanguageCombo.SelectedIndex = Math.Max(0, Array.IndexOf(MessageLanguages, current.UserMessageLanguage));
-            siwFolderBox.Text = current.SiwFolder ?? "";
-            siwHtmlCheckBox.Checked = current.SiwHtml;
-            toolsFolderBox.Text = current.ToolsFolder ?? "";
-            SetCue(toolsFolderBox, FolderCheck.ShareHint);
-            SetCue(cacheBox, FolderCheck.ShareHint);
-            SetCue(sharedModulesBox, FolderCheck.ShareHint);
-            SetCue(siwFolderBox, FolderCheck.ShareHint);
+            SetCue(sharedRootBox, FolderCheck.ShareHint);
 
             // Account of the software updates: the current user or a stored credential
             accountCombo.Items.Add(Localization.T("OptionsForm.CurrentUser", "Current user"));
@@ -134,32 +234,18 @@ namespace LiteDeploy
         /// <summary>Values of UserSettings.UserMessageLanguage, in the order of the list.</summary>
         static readonly String[] MessageLanguages = { UserSettings.MessageLanguageApp, CloseWarning.LanguageFrench, CloseWarning.LanguageEnglish, CloseWarning.LanguageComputer };
 
-        private void button3_Click(object sender, EventArgs e)
+        // The layout of the shared folder; and how many folders settings.xml sets apart from it (no box for them)
+        void UpdateSharedInfo()
         {
-            if (DirectoryBrowser.ShowDialog(this) == DialogResult.OK)
-            {
-                LogDirDisplay.Text = DirectoryBrowser.SelectedPath;
-            }
+            int apart = SharedLayout.CountApart(UserSettings.Current);
+            sharedRootInfo.Text = apart > 0
+                ? Localization.F("OptionsForm.SharedApart", "Installers, LiteDeploy\\modules, LiteDeploy\\catalogs, SIW and Tools. {0} folder(s) set elsewhere in settings.xml.", apart)
+                : Localization.T("OptionsForm.SharedInfo", "Holds the installers and, when used, LiteDeploy\\modules, LiteDeploy\\catalogs, SIW and Tools.");
         }
 
-        private void sharedModulesButton_Click(object sender, EventArgs e)
+        private void sharedRootButton_Click(object sender, EventArgs e)
         {
-            BrowseShared(sharedModulesBox);
-        }
-
-        private void cacheButton_Click(object sender, EventArgs e)
-        {
-            BrowseShared(cacheBox);
-        }
-
-        private void siwFolderButton_Click(object sender, EventArgs e)
-        {
-            BrowseShared(siwFolderBox);
-        }
-
-        private void toolsFolderButton_Click(object sender, EventArgs e)
-        {
-            BrowseShared(toolsFolderBox);
+            BrowseShared(sharedRootBox);
         }
 
         // The box is the main input (a network share is usually typed or pasted); the dialog starts at its
@@ -182,10 +268,10 @@ namespace LiteDeploy
             }
         }
 
-        /// <summary>Opens on the software updates settings (cache box focused).</summary>
+        /// <summary>Opens on the software updates settings (shared folder box focused).</summary>
         public void FocusSoftwareUpdates()
         {
-            Shown += (s, e) => { cacheBox.Focus(); cacheBox.SelectAll(); };
+            Shown += (s, e) => { sharedRootBox.Focus(); sharedRootBox.SelectAll(); };
         }
 
         // EM_SETCUEBANNER: grey hint shown while a box is empty (wParam 1: also while it has the focus)
@@ -223,29 +309,11 @@ namespace LiteDeploy
         {
             // The settings that are not in this window are kept
             UserSettings settings = UserSettings.Current.Clone();
-            String cache = cacheBox.Text.Trim();
+            String root = sharedRootBox.Text.Trim();
             TimeSpan start, end;
-            if (cache.Length > 0 && !(cache.StartsWith(@"\\") && cache.Length > 4 && cache.IndexOfAny(new[] { '"', '*', '?', '<', '>', '|' }) < 0))
+            if (root.Length > 0 && !IsShare(root))
             {
-                MessageBox.Show(this, Localization.T("OptionsForm.BadCache", "The cache must be a shared folder: \\\\server\\share."), Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
-            }
-            String sharedModules = sharedModulesBox.Text.Trim();
-            if (sharedModules.Length > 0 && !IsFolderPath(sharedModules))
-            {
-                MessageBox.Show(this, Localization.T("OptionsForm.BadSharedModules", "The shared modules folder must be a full path (network share or local drive)."), Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
-            }
-            String siwFolder = siwFolderBox.Text.Trim();
-            if (siwFolder.Length > 0 && !IsFolderPath(siwFolder))
-            {
-                MessageBox.Show(this, Localization.T("OptionsForm.BadSiwFolder", "The SIW folder must be a full path (network share or local drive)."), Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
-            }
-            String toolsFolder = toolsFolderBox.Text.Trim();
-            if (toolsFolder.Length > 0 && !IsFolderPath(toolsFolder))
-            {
-                MessageBox.Show(this, Localization.T("OptionsForm.BadToolsFolder", "The folder of the portable tools must be a full path (network share or local drive)."), Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(this, Localization.T("OptionsForm.BadRoot", "The shared folder must be a network path: \\\\server\\share."), Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
             if (!TimeSpan.TryParse(hoursStartBox.Text.Trim(), out start) || !TimeSpan.TryParse(hoursEndBox.Text.Trim(), out end) || end <= start)
@@ -253,36 +321,33 @@ namespace LiteDeploy
                 MessageBox.Show(this, Localization.T("OptionsForm.BadHours", "Business hours: start and end as HH:mm, the end after the start."), Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
-            // Exists and readable from this computer: a warning only (a share can be down for a moment)
-            List<String> problems = FolderProblems(cache, sharedModules);
-            List<String> siwProblems = FolderProblems(siwFolder);
-            problems.AddRange(siwProblems);
-            // The SIW folder, once readable: its executables and their signature (the publisher of settings.xml)
-            if (siwFolder.Length > 0 && siwProblems.Count == 0)
+            settings.SharedRoot = root;
+            SharedLayout.Simplify(settings);   // a folder at its place in the shared folder is not set apart
+            // Exists and readable from this computer: a warning only (a share can be down for a moment).
+            // The shared folder, and the folders set apart in settings.xml; the others are optional.
+            List<String> problems = FolderProblems(root);
+            bool rootReadable = root.Length > 0 && problems.Count == 0;
+            problems.AddRange(FolderProblems(settings.UpdateCacheShare, settings.SharedModulesFolder));
+            // SIW and the portable tools, once their folder is readable: signed by their publisher (a missing tool is fine)
+            String siw = CheckableFolder(settings.SiwFolder, settings.SiwSourceFolder, rootReadable, problems);
+            String tools = CheckableFolder(settings.ToolsFolder, settings.PortableToolsFolder, rootReadable, problems);
+            Cursor = Cursors.WaitCursor;
+            try
             {
-                Cursor = Cursors.WaitCursor;
-                String siwProblem;
-                try { siwProblem = SiwReports.CheckFolder(siwFolder, UserSettings.Current.SiwPublisher); }
-                finally { Cursor = Cursors.Default; }
-                if (siwProblem != null) problems.Add(siwProblem);
-            }
-            // The folder of the portable tools, once readable: the signature of each tool it holds (a missing tool is fine)
-            List<String> toolsProblems = FolderProblems(toolsFolder);
-            problems.AddRange(toolsProblems);
-            if (toolsFolder.Length > 0 && toolsProblems.Count == 0)
-            {
-                Cursor = Cursors.WaitCursor;
-                try
+                if (siw != null)
                 {
+                    String siwProblem = SiwReports.CheckFolder(siw, settings.SiwPublisher);
+                    if (siwProblem != null) problems.Add(siwProblem);
+                }
+                if (tools != null)
                     foreach (PortableTool tool in PortableToolPolicy.All)
-                        if (PortableToolReports.Locate(toolsFolder, tool, System.IO.File.Exists) != null)
+                        if (PortableToolReports.Locate(tools, tool, System.IO.File.Exists) != null)
                         {
-                            String toolProblem = PortableToolReports.Check(toolsFolder, tool);
+                            String toolProblem = PortableToolReports.Check(tools, tool);
                             if (toolProblem != null) problems.Add(toolProblem);
                         }
-                }
-                finally { Cursor = Cursors.Default; }
             }
+            finally { Cursor = Cursors.Default; }
             if (problems.Count > 0)
             {
                 String question = Localization.F("OptionsForm.FoldersUnreachable",
@@ -291,11 +356,8 @@ namespace LiteDeploy
                 if (MessageBox.Show(this, question, Text, MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes)
                     return;
             }
-            settings.UpdateCacheShare = cache;
-            settings.SharedModulesFolder = sharedModules;
-            settings.SiwFolder = siwFolder;
-            settings.SiwHtml = siwHtmlCheckBox.Checked;
-            settings.ToolsFolder = toolsFolder;
+            settings.WebCheckOnStartup = webCheckBox.Checked;
+            settings.OptionsShowAll = showAllCheckBox.Checked;
             settings.BusinessHoursStart = start.ToString(@"hh\:mm");
             settings.BusinessHoursEnd = end.ToString(@"hh\:mm");
             settings.AllowUnsignedModules = unsignedModulesCheckBox.Checked;
@@ -309,7 +371,6 @@ namespace LiteDeploy
             settings.Theme = Themes[Math.Max(0, themeCombo.SelectedIndex)];
             bool themeChanged = settings.Theme != UserSettings.Current.Theme;
             settings.Language = Languages[Math.Max(0, languageCombo.SelectedIndex)];
-            settings.LoggingDir = LogDirDisplay.Text.Trim().Length > 0 ? LogDirDisplay.Text.Trim() : new UserSettings().LoggingDir;
             settings.AutoUpdateAdOnStartup = AutoUpADOnStartCheckBox.Checked;
             settings.CheckUpdatesOnStartup = checkUpdatesCheckBox.Checked;
             settings.ShowStandaloneDeployments = deploymentsCheckBox.Checked;
@@ -337,11 +398,25 @@ namespace LiteDeploy
             Close();
         }
 
-        /// <summary>A full folder path (shared folder or local drive) without invalid characters.</summary>
-        static bool IsFolderPath(String path)
+        /// <summary>
+        /// The folder whose tools can be checked: the one set apart when it is readable (else its problem is added), or
+        /// its place in a readable shared folder when it exists. Null: none.
+        /// </summary>
+        String CheckableFolder(String apart, String used, bool rootReadable, List<String> problems)
         {
-            if (path.IndexOfAny(System.IO.Path.GetInvalidPathChars()) >= 0 || path.IndexOfAny(new[] { '*', '?' }) >= 0) return false;
-            return path.StartsWith(@"\\") ? path.Length > 4 : (path.Length >= 3 && path[1] == ':' && path[2] == '\\');
+            if (apart.Length > 0)
+            {
+                List<String> own = FolderProblems(apart);
+                problems.AddRange(own);
+                return own.Count == 0 ? apart : null;
+            }
+            return rootReadable && System.IO.Directory.Exists(used) ? used : null;
+        }
+
+        /// <summary>A network path (the computers read it too) without invalid characters.</summary>
+        static bool IsShare(String path)
+        {
+            return path.StartsWith(@"\\") && path.Length > 4 && path.IndexOfAny(new[] { '"', '*', '?', '<', '>', '|' }) < 0;
         }
     }
 }

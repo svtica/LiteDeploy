@@ -79,7 +79,7 @@ namespace LiteDeploy
         {
             get
             {
-                String dir = UserSettings.Current.SharedModulesFolder;
+                String dir = UserSettings.Current.ModulesFolder;
                 return String.IsNullOrWhiteSpace(dir) ? null : dir.Trim();
             }
         }
@@ -103,7 +103,9 @@ namespace LiteDeploy
             List<String> skipped = new List<String>();
             List<UpdateModule> modules = Scan(Dirs, ReadDir, skipped);
             String shared = SharedDir;
-            warning = shared != null && skipped.Contains(shared)
+            // A modules folder that is only absent from a shared folder that answers is not a problem (optional)
+            bool optional = String.IsNullOrWhiteSpace(UserSettings.Current.SharedModulesFolder);
+            warning = shared != null && skipped.Contains(shared) && !(optional && Directory.Exists(UserSettings.Current.SharedRoot.Trim()))
                 ? Localization.F("UpdateModules.SharedUnreachable", "The shared modules folder {0} cannot be reached: its modules are not listed.", shared)
                 : null;
             return modules;

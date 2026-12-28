@@ -118,6 +118,61 @@ namespace LiteDeploy.Tests
             Assert.AreEqual(@"D:\Shared\Cache", FolderCheck.StartFolder(@" D:\Shared\Cache "));
         }
 
+        // ---- One shared folder ------------------------------------------------------------------
+
+        const String Share = @"\\server\share";
+
+        [TestMethod]
+        public void SharedLayout_OneFolder_GivesTheOthers()
+        {
+            UserSettings s = new UserSettings { SharedRoot = " " + Share + @"\ " };
+            Assert.AreEqual(Share, s.CacheFolder);
+            Assert.AreEqual(Share + @"\LiteDeploy\modules", s.ModulesFolder);
+            Assert.AreEqual(Share + @"\SIW", s.SiwSourceFolder);
+            Assert.AreEqual(Share + @"\Tools", s.PortableToolsFolder);
+
+            s.ToolsFolder = @" D:\Tools ";
+            Assert.AreEqual(@"D:\Tools", s.PortableToolsFolder, "a folder set apart wins");
+
+            UserSettings none = new UserSettings();
+            foreach (String f in new[] { none.CacheFolder, none.ModulesFolder, none.SiwSourceFolder, none.PortableToolsFolder })
+                Assert.AreEqual("", f, "no shared folder: none");
+        }
+
+        [TestMethod]
+        public void SharedLayout_Migrate_SameFoldersInUse()
+        {
+            UserSettings s = new UserSettings
+            {
+                UpdateCacheShare = Share,
+                SharedModulesFolder = Share + @"\Other\modules",
+                SiwFolder = Share.ToUpperInvariant() + @"\siw\",
+                ToolsFolder = Share + @"\Tools"
+            };
+            SharedLayout.Migrate(s);
+            Assert.AreEqual(Share, s.SharedRoot, "the cache becomes the shared folder");
+            Assert.AreEqual("", s.UpdateCacheShare);
+            Assert.AreEqual(Share + @"\Other\modules", s.SharedModulesFolder, "not at its place: kept");
+            Assert.AreEqual("", s.SiwFolder);
+            Assert.AreEqual("", s.ToolsFolder);
+            Assert.AreEqual(Share, s.CacheFolder);
+            Assert.AreEqual(Share + @"\SIW", s.SiwSourceFolder);
+            Assert.AreEqual(1, SharedLayout.CountApart(s));
+
+            SharedLayout.Migrate(s);
+            Assert.AreEqual(Share + @"\Other\modules", s.ModulesFolder, "a second time: unchanged");
+
+            UserSettings apart = new UserSettings { SharedRoot = Share, UpdateCacheShare = @"\\server\cache" };
+            SharedLayout.Migrate(apart);
+            Assert.AreEqual(Share, apart.SharedRoot);
+            Assert.AreEqual(@"\\server\cache", apart.CacheFolder, "cache apart from a shared folder already set: kept");
+
+            UserSettings empty = new UserSettings { SiwFolder = @"D:\SIW" };
+            SharedLayout.Migrate(empty);
+            Assert.AreEqual("", empty.SharedRoot);
+            Assert.AreEqual(@"D:\SIW", empty.SiwSourceFolder);
+        }
+
         // ---- Default folder of the catalogs ---------------------------------------------------
 
         [TestMethod]

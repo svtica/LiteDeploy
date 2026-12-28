@@ -60,7 +60,7 @@ namespace LiteDeploy
         public static String Check(String folder, PortableTool tool, Func<String, bool> fileExists, Func<String, AuthenticodeResult> verify)
         {
             if (String.IsNullOrWhiteSpace(folder))
-                return Localization.T("PortableToolReports.NoFolder", "No folder of portable tools: choose it in App > Options.");
+                return Localization.T("PortableToolReports.NoFolder", "No folder of portable tools: set the shared folder of the team in App > Options, and put the tools in its Tools folder.");
             String path = Locate(folder, tool, fileExists);
             if (path == null)
                 return Localization.F("PortableToolReports.NotFound", "{0} is neither in {1} nor in its sub-folder {2}.", tool.Executable, folder.Trim(), tool.Product);

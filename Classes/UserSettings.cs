@@ -41,10 +41,28 @@ namespace LiteDeploy
         /// No window: set by hand in settings.xml, on purpose.
         /// </summary>
         public bool AllowDomainControllers = false;
-        /// <summary>Shared cache of the installers of the update modules (\\server\share), empty: none.</summary>
+        /// <summary>
+        /// Shared folder of the team (\\server\share): the installer cache, and the modules, catalogs, SIW and portable
+        /// tools at their place in it (SharedLayout). Empty: none.
+        /// </summary>
+        public String SharedRoot = "";
+        /// <summary>Installer cache when it is not SharedRoot, else empty (read CacheFolder).</summary>
         public String UpdateCacheShare = "";
-        /// <summary>Shared folder of the IT team's update modules (usually a network share), empty: none.</summary>
+        /// <summary>Update modules of the team when they are not at their place in SharedRoot, else empty (read ModulesFolder).</summary>
         public String SharedModulesFolder = "";
+        /// <summary>App > Options shows every setting; off: the usual ones only.</summary>
+        public bool OptionsShowAll = false;
+
+        // The folders in use: the one set apart, else its place in SharedRoot; empty: none (not saved: read-only)
+
+        /// <summary>Shared cache of the installers of the update modules.</summary>
+        public String CacheFolder { get { return SharedLayout.Resolve(UpdateCacheShare, SharedRoot, SharedLayout.Cache); } }
+        /// <summary>Shared folder of the update modules of the team (its catalogs are next to it: CatalogLocation).</summary>
+        public String ModulesFolder { get { return SharedLayout.Resolve(SharedModulesFolder, SharedRoot, SharedLayout.Modules); } }
+        /// <summary>Folder that holds SIW.</summary>
+        public String SiwSourceFolder { get { return SharedLayout.Resolve(SiwFolder, SharedRoot, SharedLayout.Siw); } }
+        /// <summary>Folder of the portable report tools.</summary>
+        public String PortableToolsFolder { get { return SharedLayout.Resolve(ToolsFolder, SharedRoot, SharedLayout.Tools); } }
         /// <summary>Business hours, Monday to Friday (HH:mm): "outside business hours only" computers are not updated then.</summary>
         public String BusinessHoursStart = "07:00";
         public String BusinessHoursEnd = "17:00";
@@ -63,6 +81,8 @@ namespace LiteDeploy
         public bool StartElevated = false;
         /// <summary>Get the logs: extra folders, "label|folder under %windir%|newest files" separated by ';' (RemoteLogs.ParseExtraFolders). Empty: none.</summary>
         public String ExtraLogFolders = "";
+        /// <summary>Check the web versions (Tools > Web versions...) each time LiteDeploy opens, in the background; report only.</summary>
+        public bool WebCheckOnStartup = true;
         /// <summary>Tools > Web versions...: check the web versions every day at this time (HH:mm), while LiteDeploy is open. Empty: no daily check.</summary>
         public String WebCheckTime = "";
         /// <summary>The daily web check downloads the new versions to the cache (off: report only).</summary>
@@ -72,7 +92,7 @@ namespace LiteDeploy
 
         // ---- SIW report (SIW is never shipped: each administrator points to a folder that holds it) ----
 
-        /// <summary>Folder that holds SIW (siw64.exe, siw-arm64.exe, siw32.exe, siw.lic); empty: SIW report not available.</summary>
+        /// <summary>Folder that holds SIW (siw64.exe, siw-arm64.exe, siw32.exe, siw.lic) when it is not at its place in SharedRoot, else empty (read SiwSourceFolder).</summary>
         public String SiwFolder = "";
         /// <summary>Also the HTML report of SIW itself (SIW runs twice); off: the XML report only, shown by LiteDeploy.</summary>
         public bool SiwHtml = false;
@@ -84,7 +104,7 @@ namespace LiteDeploy
         public ulong SiwNetwork = SiwPolicy.DefaultNetwork;
         /// <summary>Time limit of one SIW run on the computer, in seconds (30 to 1800).</summary>
         public int SiwTimeoutSeconds = SiwPolicy.DefaultTimeoutSeconds;
-        /// <summary>Folder of the portable report tools (PortableToolPolicy: UninstallView, WinUpdatesView...); empty: not available.</summary>
+        /// <summary>Folder of the portable report tools (PortableToolPolicy: UninstallView, WinUpdatesView...) when it is not at its place in SharedRoot, else empty (read PortableToolsFolder).</summary>
         public String ToolsFolder = "";
         /// <summary>Time limit of one run of a portable report tool on the computer, in seconds (10 to 1800).</summary>
         public int ToolTimeoutSeconds = PortableToolPolicy.DefaultTimeoutSeconds;
@@ -183,6 +203,7 @@ namespace LiteDeploy
                     using (FileStream file = new FileStream(FilePath, FileMode.Open, FileAccess.Read))
                     {
                         Current = (UserSettings)new XmlSerializer(typeof(UserSettings)).Deserialize(file);
+                        SharedLayout.Migrate(Current);
                     }
                 }
             }
@@ -204,6 +225,22 @@ namespace LiteDeploy
         {
             new KeyValuePair<String, String>("AllowDomainControllers",
                 "Edited by hand only. true: with IncludeServers, the software updates and installs also reach the domain controllers. Default: false."),
+            new KeyValuePair<String, String>("LoggingDir",
+                "Edited by hand only. Standalone deployments: folder of the Windows Installer logs on each computer (%computername%: its name). Default: \\\\%computername%\\C$\\LiteDeploy."),
+            new KeyValuePair<String, String>("SharedRoot",
+                "App > Options, Shared folder of the team. Standard layout: the installers in the folder itself, then LiteDeploy\\modules, LiteDeploy\\catalogs, SIW and Tools (each optional). Example: \\\\server\\share. The four settings UpdateCacheShare, SharedModulesFolder, SiwFolder and ToolsFolder stay empty with this layout."),
+            new KeyValuePair<String, String>("UpdateCacheShare",
+                "Edited by hand only, for an installer cache that is not the shared folder. Example: \\\\server\\cache. Empty: the shared folder itself."),
+            new KeyValuePair<String, String>("SharedModulesFolder",
+                "Edited by hand only, for update modules kept elsewhere; the catalogs are read in the catalogs folder next to it. Example: \\\\server\\it\\modules. Empty: LiteDeploy\\modules in the shared folder."),
+            new KeyValuePair<String, String>("SiwFolder",
+                "Edited by hand only, for SIW kept elsewhere (siw64.exe, siw.lic). Example: \\\\server\\it\\SIW. Empty: SIW in the shared folder."),
+            new KeyValuePair<String, String>("SiwHtml",
+                "Edited by hand only. true: also the HTML report of SIW (SIW runs twice); false: the XML report shown by LiteDeploy. Default: false."),
+            new KeyValuePair<String, String>("ToolsFolder",
+                "Edited by hand only, for the portable tools kept elsewhere (UninstallView, WinUpdatesView). Example: \\\\server\\it\\Tools. Empty: Tools in the shared folder."),
+            new KeyValuePair<String, String>("OptionsShowAll",
+                "App > Options, Show all settings. false: the usual settings only. Default: false."),
             new KeyValuePair<String, String>("SchedulerEngine",
                 "Tools > Scheduled Updates. internal: the schedules run while LiteDeploy is open; windows: Windows scheduled tasks. Default: internal."),
             new KeyValuePair<String, String>("ExtraLogFolders",

@@ -41,6 +41,7 @@ namespace LiteDeploy
 
             grid.DeployRequested += targets => ShowDeploy();
             grid.PingRequested += ShowPing;
+            grid.CheckStarted += ShowWebVersionState;
             grid.TargetsChanged += (s, e) => { if (deployWindow != null && deployWindow.Visible) deployWindow.RefreshTargets(); };
 
             Hide();
@@ -58,6 +59,8 @@ namespace LiteDeploy
             LocalNetworkSettings.CheckForLocalDNSServers();
             AppConsole.Init(consoleDisplay, this);
             StartInternalScheduler();
+            // Once the window is shown and its message loop runs
+            BeginInvoke(new MethodInvoker(StartWebCheckOnOpening));
         }
 
         // ---- Size and position ----------------------------------------------------------
@@ -549,23 +552,52 @@ namespace LiteDeploy
             if (String.IsNullOrWhiteSpace(settings.WebCheckTime)) return;
             DateTime? last = WebVersionResults.Load(WebVersionResults.DefaultPath).LastScheduledCheck;
             if (!WebVersionChecker.IsDailyCheckDue(settings.WebCheckTime, last, DateTime.Now, startedAt)) return;
+            StartWebCheck(settings.WebAutoDownload, true);
+        }
+
+        // App > Options: refresh of the web versions when LiteDeploy opens (report only); nothing without a
+        // shared cache or without a product to compare with winget
+        void StartWebCheckOnOpening()
+        {
+            UserSettings settings = UserSettings.Current;
+            if (!settings.WebCheckOnStartup || settings.CacheFolder.Length == 0) return;
+            try
+            {
+                if (!WebVersionChecker.Targets(ModuleSettings.Load()).Any(t => !String.IsNullOrEmpty(t.WingetId))) return;
+            }
+            catch (Exception ex)
+            {
+                WebVersionChecker.Log("Web check at start-up: module settings: " + ex.Message);
+                return;
+            }
+            StartWebCheck(false, false);
+        }
+
+        // In the background: the window stays usable, the progress is in the status bar
+        void StartWebCheck(bool autoDownload, bool daily)
+        {
             if (!WebVersionChecker.TryBegin()) return;
-            bool autoDownload = settings.WebAutoDownload;
-            ShowWebCheckStatus(Localization.F("MainForm.WebCheckStatus", "Daily web check: {0}", Localization.T("WebVersionsForm.Checking", "Checking...")));
+            ShowWebCheckStatus(Localization.F("MainForm.WebCheckStatus", "Software versions: {0}", Localization.T("WebVersionsForm.Checking", "Checking...")));
+            webCheckBar.Value = 0;
+            webCheckBar.Available = true;
             webCheckWatch.Restart();
             WebVersionOperation phase = WebVersionOperation.Check;
             // Status line only (no dialog): the item and its step, elapsed time and time left of the current phase
             IProgress<WebVersionProgress> progress = new Progress<WebVersionProgress>(p =>
             {
-                if (IsDisposed || p.Step == WebVersionStep.Done) return;
+                // A late report (after the end) must not come back over the summary
+                if (IsDisposed || !webCheckBar.Available) return;
+                webCheckBar.Maximum = Math.Max(1, p.Total);
+                webCheckBar.Value = Math.Max(0, Math.Min(webCheckBar.Maximum, p.Done));
+                if (p.Step == WebVersionStep.Done) return;
                 if (p.Operation != phase) { phase = p.Operation; webCheckWatch.Restart(); }
-                ShowWebCheckStatus(Localization.F("MainForm.WebCheckStatus", "Daily web check: {0}", WebVersionProgressText.StatusText(p, webCheckWatch.Elapsed)));
+                ShowWebCheckStatus(Localization.F("MainForm.WebCheckStatus", "Software versions: {0}", WebVersionProgressText.StatusText(p, webCheckWatch.Elapsed)));
             });
             new Thread(() =>
             {
                 String summary;
-                try { summary = WebVersionChecker.RunScheduled(autoDownload, progress); }
-                catch (Exception ex) { summary = ex.Message; WebVersionChecker.Log("Daily web check failed: " + ex.Message); }
+                try { summary = WebVersionChecker.RunScheduled(autoDownload, progress, daily); }
+                catch (Exception ex) { summary = ex.Message; WebVersionChecker.Log("Web check failed: " + ex.Message); }
                 finally { WebVersionChecker.End(); }
                 AppConsole.WriteLine(summary);
                 try
@@ -574,17 +606,45 @@ namespace LiteDeploy
                         BeginInvoke(new MethodInvoker(() =>
                         {
                             if (IsDisposed) return;
+                            webCheckBar.Available = false;
                             ShowWebCheckStatus(summary);
                             webCheckStatusUntil = DateTime.Now.AddMinutes(10);
                         }));
                 }
                 catch (InvalidOperationException) { }
-            }) { IsBackground = true, Name = "Web versions daily check" }.Start();
+            }) { IsBackground = true, Name = "Web versions check" }.Start();
         }
 
-        // Status bar text of the daily web check (added to the status bar of the grid the first time);
-        // the summary stays 10 minutes after the end
+        // Check of computers: says whether the versions of the shared cache are current for the software checked
+        // (status bar and console, no question: the check goes on). The winget packages are read live on each computer.
+        void ShowWebVersionState(List<UpdatePackage> packages)
+        {
+            WebVersionFreshness state;
+            int count;
+            try
+            {
+                List<WebVersionEntry> rows = WebVersionChecker.Rows(WebVersionResults.Load(WebVersionResults.DefaultPath).Entries,
+                    WebVersionChecker.Targets(ModuleSettings.Load()));
+                state = WebVersionChecker.FreshnessOf(packages, rows, WebVersionChecker.IsRunning, DateTime.Now, out count);
+            }
+            catch (Exception ex)
+            {
+                WebVersionChecker.Log("State of the web versions: " + ex.Message);
+                return;
+            }
+            String text = WebVersionChecker.FreshnessText(state, count);
+            if (text == null) return;
+            AppConsole.WriteLine(text);
+            // The progress of the refresh is already in the status bar
+            if (state == WebVersionFreshness.Running) return;
+            ShowWebCheckStatus(text);
+            webCheckStatusUntil = DateTime.Now.AddMinutes(10);
+        }
+
+        // Status bar of the grid: text of the web check (a link to Tools > Web versions...) and its progress bar,
+        // added the first time; the summary stays 10 minutes after the end
         ToolStripStatusLabel webCheckStatus;
+        ToolStripProgressBar webCheckBar;
         readonly System.Diagnostics.Stopwatch webCheckWatch = new System.Diagnostics.Stopwatch();
         DateTime? webCheckStatusUntil;
 
@@ -592,8 +652,12 @@ namespace LiteDeploy
         {
             if (webCheckStatus == null)
             {
-                webCheckStatus = new ToolStripStatusLabel { TextAlign = ContentAlignment.MiddleRight };
+                webCheckStatus = new ToolStripStatusLabel { TextAlign = ContentAlignment.MiddleRight, IsLink = true, LinkBehavior = LinkBehavior.HoverUnderline };
+                webCheckStatus.LinkColor = webCheckStatus.ActiveLinkColor = webCheckStatus.VisitedLinkColor = grid.StatusItems[0].ForeColor;
+                webCheckStatus.Click += webVersionsToolStripMenuItem_Click;
+                webCheckBar = new ToolStripProgressBar { Available = false, Size = new Size(100, 16) };
                 grid.StatusItems.Add(webCheckStatus);
+                grid.StatusItems.Add(webCheckBar);
             }
             webCheckStatusUntil = null;
             webCheckStatus.Text = text;

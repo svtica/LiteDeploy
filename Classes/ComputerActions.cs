@@ -503,7 +503,7 @@ namespace LiteDeploy
             if (targets.Count == 0) return;
             UserSettings settings = UserSettings.Current;
             SiwRequest request = SiwReports.RequestFrom(settings);
-            String folder = (settings.SiwFolder ?? "").Trim();
+            String folder = settings.SiwSourceFolder;
             Owner.Cursor = Cursors.WaitCursor;
             String problem;
             try { problem = SiwReports.CheckFolder(folder, request.Publisher); }
@@ -715,7 +715,7 @@ namespace LiteDeploy
             if (targets.Count == 0) return;
             UserSettings settings = UserSettings.Current;
             PortableToolRequest request = PortableToolReports.RequestFrom(settings, tool);
-            String folder = (settings.ToolsFolder ?? "").Trim();
+            String folder = settings.PortableToolsFolder;
             Owner.Cursor = Cursors.WaitCursor;
             String problem;
             try { problem = PortableToolReports.Check(folder, tool); }

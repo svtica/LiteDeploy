@@ -276,7 +276,7 @@ namespace LiteDeploy
         /// </summary>
         static String UpdateSharedCatalogs(String module, String instance, String file, String version, Action<String> log)
         {
-            String folder = CatalogLocation.SharedFolder(UserSettings.Current.SharedModulesFolder);
+            String folder = CatalogLocation.SharedFolder(UserSettings.Current.ModulesFolder);
             if (folder == null || !Directory.Exists(folder))
             {
                 log("  no shared catalogs folder: the catalog of the team keeps the previous file");

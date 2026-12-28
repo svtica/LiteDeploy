@@ -287,7 +287,7 @@ namespace LiteDeploy
                 OverwriteExisting = true,
                 ConnectionTimeout = 20,
                 Executable = WorkerPath,
-                Arguments = BuildWorkerArguments(command, packages, UserSettings.Current.AllowUnsignedModules, UserSettings.Current.UpdateCacheShare,
+                Arguments = BuildWorkerArguments(command, packages, UserSettings.Current.AllowUnsignedModules, UserSettings.Current.CacheFolder,
                     UserSettings.Current.IncludeServers, UserSettings.Current.AllowDomainControllers,
                     UserSettings.Current.CloseWarningSeconds, UserSettings.Current.CloseWarningPostpone, UserSettings.Current.MessageLanguage)
             };

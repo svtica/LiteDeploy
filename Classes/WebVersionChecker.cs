@@ -59,6 +59,23 @@ namespace LiteDeploy
         NoInstances = 2
     }
 
+    /// <summary>What is known of the versions of the shared cache, for the products about to be checked on the computers.</summary>
+    public enum WebVersionFreshness
+    {
+        /// <summary>None of the products comes from the cache (winget packages: always read live).</summary>
+        NotConcerned,
+        /// <summary>A web check or a download is under way.</summary>
+        Running,
+        /// <summary>At least one product has no recent check: the web versions must be refreshed.</summary>
+        RefreshNeeded,
+        /// <summary>Checked recently, and at least one product is newer on the web than in the cache.</summary>
+        NewerOnWeb,
+        /// <summary>Nothing newer, but at least one product could not be compared (no WingetId, not found, error).</summary>
+        Unverified,
+        /// <summary>Every product of the cache is the latest known to winget.</summary>
+        UpToDate
+    }
+
     /// <summary>Result of the web check of one module instance (one row of Tools > Web versions...).</summary>
     public class WebVersionEntry
     {
@@ -183,6 +200,49 @@ namespace LiteDeploy
         /// <summary>One check or download at a time (window and daily check): false when one runs already.</summary>
         static public bool TryBegin() { return Interlocked.CompareExchange(ref running, 1, 0) == 0; }
         static public void End() { Interlocked.Exchange(ref running, 0); }
+        /// <summary>A check or a download is under way.</summary>
+        static public bool IsRunning { get { return Volatile.Read(ref running) != 0; } }
+
+        // ---- State of the cache, told at each Check of the computers --------------------------------
+
+        /// <summary>A result older than this must be refreshed.</summary>
+        static public readonly TimeSpan RecentCheck = TimeSpan.FromHours(24);
+
+        /// <summary>
+        /// State of the products of <paramref name="packages"/> that come from the shared cache, from the rows of
+        /// the last web check (<see cref="Rows"/>). <paramref name="count"/>: the products concerned by the state
+        /// returned (to refresh, newer, not compared, or all of them). Pure logic, unit-tested.
+        /// </summary>
+        static public WebVersionFreshness FreshnessOf(IEnumerable<UpdatePackage> packages, IEnumerable<WebVersionEntry> rows, bool isRunning, DateTime now, out int count)
+        {
+            HashSet<String> keys = new HashSet<String>(packages.Where(p => p.IsModule).Select(p => p.SettingsKey), StringComparer.OrdinalIgnoreCase);
+            List<WebVersionEntry> mine = rows.Where(e => e.Key != null && keys.Contains(e.Key)).ToList();
+            count = mine.Count;
+            if (count == 0) return WebVersionFreshness.NotConcerned;
+            if (isRunning) return WebVersionFreshness.Running;
+            // Without a WingetId there is nothing to refresh, whatever the date
+            int old = mine.Count(e => e.Status != WebVersionStatus.NoWingetId && (e.Status == WebVersionStatus.NotChecked || now - e.Checked > RecentCheck));
+            if (old > 0) { count = old; return WebVersionFreshness.RefreshNeeded; }
+            int newer = mine.Count(e => e.Status == WebVersionStatus.NewerOnWeb);
+            if (newer > 0) { count = newer; return WebVersionFreshness.NewerOnWeb; }
+            int unknown = mine.Count(e => e.Status != WebVersionStatus.UpToDate);
+            if (unknown > 0) { count = unknown; return WebVersionFreshness.Unverified; }
+            return WebVersionFreshness.UpToDate;
+        }
+
+        /// <summary>The sentence of a state for the status bar and the console; null when there is nothing to tell.</summary>
+        static public String FreshnessText(WebVersionFreshness state, int count)
+        {
+            switch (state)
+            {
+                case WebVersionFreshness.Running: return Localization.T("WebVersions.Fresh.Running", "Software versions: refresh in progress, the result follows.");
+                case WebVersionFreshness.RefreshNeeded: return Localization.F("WebVersions.Fresh.Needed", "Software versions: {0} to refresh (Tools > Web versions..., Check now).", count);
+                case WebVersionFreshness.NewerOnWeb: return Localization.F("WebVersions.Fresh.Newer", "Software versions: {0} newer on the web than in the shared cache (Tools > Web versions...).", count);
+                case WebVersionFreshness.Unverified: return Localization.F("WebVersions.Fresh.Unverified", "Software versions: nothing newer found, {0} could not be compared (Tools > Web versions...).", count);
+                case WebVersionFreshness.UpToDate: return Localization.F("WebVersions.Fresh.UpToDate", "Software versions: the shared cache is up to date ({0} checked).", count);
+                default: return null;
+            }
+        }
 
         // ---- Log -----------------------------------------------------------------------
 
@@ -473,7 +533,7 @@ namespace LiteDeploy
         /// </summary>
         static public WebVersionResults CheckAll(IProgress<WebVersionProgress> progress, CancellationToken token)
         {
-            String cache = UserSettings.Current.UpdateCacheShare;
+            String cache = UserSettings.Current.CacheFolder;
             List<WebVersionTarget> targets = Targets(ModuleSettings.Load());
             String winget = WingetClient.Locate();
             Log("Web check started: " + targets.Count + " instance(s), cache " + (String.IsNullOrWhiteSpace(cache) ? "(none)" : cache)
@@ -857,14 +917,15 @@ namespace LiteDeploy
             }
         }
 
-        // ---- Daily check ---------------------------------------------------------------------
+        // ---- Check at start-up, daily check -----------------------------------------------------
 
         /// <summary>
         /// The daily check (main window timer): report only, unless "Download new versions
         /// automatically" is on. Each step is reported to <paramref name="progress"/> (status line of the
-        /// main window). Returns a one-line summary for the console.
+        /// main window). Returns a one-line summary for the console. <paramref name="daily"/>: false for the
+        /// check at start-up, which does not count as the daily one.
         /// </summary>
-        static public String RunScheduled(bool autoDownload, IProgress<WebVersionProgress> progress = null)
+        static public String RunScheduled(bool autoDownload, IProgress<WebVersionProgress> progress = null, bool daily = true)
         {
             WebVersionResults results = CheckAll(progress, CancellationToken.None);
             int newer = results.Entries.Count(e => e.Status == WebVersionStatus.NewerOnWeb);
@@ -873,7 +934,7 @@ namespace LiteDeploy
             {
                 CacheDownloader downloader = new CacheDownloader(Log);
                 List<CacheDownloadOutcome> outcomes = downloader.DownloadAll(results.Entries.Where(x => x.CanDownload).ToList(),
-                    UserSettings.Current.UpdateCacheShare, progress, CancellationToken.None);
+                    UserSettings.Current.CacheFolder, progress, CancellationToken.None);
                 foreach (CacheDownloadOutcome o in outcomes)
                 {
                     if (o.Result != null)
@@ -884,7 +945,7 @@ namespace LiteDeploy
                     else failed++;
                 }
             }
-            results.LastScheduledCheck = DateTime.Now;
+            if (daily) results.LastScheduledCheck = DateTime.Now;
             try { results.Save(WebVersionResults.DefaultPath); }
             catch (Exception ex) { Log("  results file: " + ex.Message); }
             return autoDownload
