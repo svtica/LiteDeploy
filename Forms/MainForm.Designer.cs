@@ -54,6 +54,7 @@ namespace LiteDeploy
             this.softwareCatalogToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.exportInventoryToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.webVersionsToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.hotfixesToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.credentialsToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.manageToolsToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.litePMToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
@@ -134,6 +135,7 @@ namespace LiteDeploy
             this.schedulesToolStripMenuItem,
             this.exportInventoryToolStripMenuItem,
             this.webVersionsToolStripMenuItem,
+            this.hotfixesToolStripMenuItem,
             this.credentialsToolStripMenuItem,
             this.manageToolsToolStripMenuItem,
             this.litePMToolStripMenuItem,
@@ -203,6 +205,12 @@ namespace LiteDeploy
             this.schedulesToolStripMenuItem.Name = "schedulesToolStripMenuItem";
             this.schedulesToolStripMenuItem.Text = "Scheduled Updates...";
             this.schedulesToolStripMenuItem.Click += new System.EventHandler(this.schedulesToolStripMenuItem_Click);
+            // 
+            // hotfixesToolStripMenuItem
+            // 
+            this.hotfixesToolStripMenuItem.Name = "hotfixesToolStripMenuItem";
+            this.hotfixesToolStripMenuItem.Text = "Hotfixes...";
+            this.hotfixesToolStripMenuItem.Click += new System.EventHandler(this.hotfixesToolStripMenuItem_Click);
             // 
             // webVersionsToolStripMenuItem
             // 
@@ -347,6 +355,7 @@ namespace LiteDeploy
         private System.Windows.Forms.ToolStripMenuItem softwareCatalogToolStripMenuItem;
         private System.Windows.Forms.ToolStripMenuItem exportInventoryToolStripMenuItem;
         private System.Windows.Forms.ToolStripMenuItem webVersionsToolStripMenuItem;
+        private System.Windows.Forms.ToolStripMenuItem hotfixesToolStripMenuItem;
         private System.Windows.Forms.ToolStripMenuItem credentialsToolStripMenuItem;
         private System.Windows.Forms.ToolStripMenuItem manageToolsToolStripMenuItem;
         private System.Windows.Forms.ToolStripMenuItem litePMToolStripMenuItem;

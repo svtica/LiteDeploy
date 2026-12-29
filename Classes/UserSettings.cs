@@ -50,6 +50,8 @@ namespace LiteDeploy
         public String UpdateCacheShare = "";
         /// <summary>Update modules of the team when they are not at their place in SharedRoot, else empty (read ModulesFolder).</summary>
         public String SharedModulesFolder = "";
+        /// <summary>Hotfixes of the team when they are not at their place in SharedRoot, else empty (read HotfixesFolder).</summary>
+        public String SharedHotfixesFolder = "";
         /// <summary>App > Options shows every setting; off: the usual ones only.</summary>
         public bool OptionsShowAll = false;
 
@@ -59,6 +61,8 @@ namespace LiteDeploy
         public String CacheFolder { get { return SharedLayout.Resolve(UpdateCacheShare, SharedRoot, SharedLayout.Cache); } }
         /// <summary>Shared folder of the update modules of the team (its catalogs are next to it: CatalogLocation).</summary>
         public String ModulesFolder { get { return SharedLayout.Resolve(SharedModulesFolder, SharedRoot, SharedLayout.Modules); } }
+        /// <summary>Shared folder of the hotfixes of the team (docs/hotfixes.md).</summary>
+        public String HotfixesFolder { get { return SharedLayout.Resolve(SharedHotfixesFolder, SharedRoot, SharedLayout.Hotfixes); } }
         /// <summary>Folder that holds SIW.</summary>
         public String SiwSourceFolder { get { return SharedLayout.Resolve(SiwFolder, SharedRoot, SharedLayout.Siw); } }
         /// <summary>Folder of the portable report tools.</summary>
@@ -228,11 +232,13 @@ namespace LiteDeploy
             new KeyValuePair<String, String>("LoggingDir",
                 "Edited by hand only. Standalone deployments: folder of the Windows Installer logs on each computer (%computername%: its name). Default: \\\\%computername%\\C$\\LiteDeploy."),
             new KeyValuePair<String, String>("SharedRoot",
-                "App > Options, Shared folder of the team. Standard layout: the installers in the folder itself, then LiteDeploy\\modules, LiteDeploy\\catalogs, SIW and Tools (each optional). Example: \\\\server\\share. The four settings UpdateCacheShare, SharedModulesFolder, SiwFolder and ToolsFolder stay empty with this layout."),
+                "App > Options, Shared folder of the team. Standard layout: the installers in the folder itself, then LiteDeploy\\modules, LiteDeploy\\catalogs, LiteDeploy\\hotfixes, SIW and Tools (each optional). Example: \\\\server\\share. The five settings UpdateCacheShare, SharedModulesFolder, SharedHotfixesFolder, SiwFolder and ToolsFolder stay empty with this layout."),
             new KeyValuePair<String, String>("UpdateCacheShare",
                 "Edited by hand only, for an installer cache that is not the shared folder. Example: \\\\server\\cache. Empty: the shared folder itself."),
             new KeyValuePair<String, String>("SharedModulesFolder",
                 "Edited by hand only, for update modules kept elsewhere; the catalogs are read in the catalogs folder next to it. Example: \\\\server\\it\\modules. Empty: LiteDeploy\\modules in the shared folder."),
+            new KeyValuePair<String, String>("SharedHotfixesFolder",
+                "Edited by hand only, for hotfixes kept elsewhere (one folder each: docs/hotfixes.md). Empty: LiteDeploy\\hotfixes in the shared folder."),
             new KeyValuePair<String, String>("SiwFolder",
                 "Edited by hand only, for SIW kept elsewhere (siw64.exe, siw.lic). Example: \\\\server\\it\\SIW. Empty: SIW in the shared folder."),
             new KeyValuePair<String, String>("SiwHtml",

@@ -472,6 +472,12 @@ namespace LiteDeploy
 
         // ---- Tools menu -------------------------------------------------------------------------
 
+        // Files and registry values to put on computers (also the menus of the grid)
+        private void hotfixesToolStripMenuItem_Click(object sender, EventArgs e)
+        {
+            grid.ShowHotfixes();
+        }
+
         // Web versions of the products of the shared cache (module instances with a WingetId)
         private void webVersionsToolStripMenuItem_Click(object sender, EventArgs e)
         {

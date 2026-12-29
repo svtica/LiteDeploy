@@ -78,6 +78,28 @@ namespace LiteDeploy
             return firstLines.Any(l => l != null && l.Trim().TrimStart('﻿').Trim().Equals(InstancesHeader, StringComparison.OrdinalIgnoreCase));
         }
 
+        /// <summary>Header line "# Timeout: 90": minutes an Update or Install of the module may take (longer than the usual limit).</summary>
+        public const string TimeoutHeader = "# Timeout:";
+        public const int MaxTimeoutMinutes = 180;
+
+        /// <summary>
+        /// Minutes an action of the module may take: the usual limit, or the one of the header when it is longer
+        /// (never for Check or Uninstall; an invalid value or one over MaxTimeoutMinutes is ignored).
+        /// </summary>
+        public static int TimeoutMinutes(IEnumerable<string> firstLines, string action, int usual)
+        {
+            if (firstLines == null || action == "Check" || action == UninstallPolicy.ModuleAction) return usual;
+            foreach (string line in firstLines.Where(l => l != null).Select(l => l.Trim()))
+            {
+                int minutes;
+                if (line.StartsWith(TimeoutHeader, StringComparison.OrdinalIgnoreCase)
+                    && int.TryParse(line.Substring(TimeoutHeader.Length).Trim(), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out minutes)
+                    && minutes <= MaxTimeoutMinutes)
+                    return Math.Max(usual, minutes);
+            }
+            return usual;
+        }
+
         public static bool IsValidName(string name)
         {
             return name != null && NamePattern.IsMatch(name);

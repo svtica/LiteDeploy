@@ -246,9 +246,23 @@ Actions of the grid (checked computers, else the selected ones):
   command fails and says so), allow or deny remote desktop connections (`fDenyTSConnections` and
   the *Remote Desktop* firewall rules; Network Level Authentication is left as it is) and disable
   sleep and hibernation on AC power (`powercfg`, active power plan; battery settings unchanged).
+  Also: *Windows Update: search for updates now* (Windows Update Agent, from the source set by policy:
+  WSUS, Windows Update for Business / Intune, Windows Update; Windows then downloads and installs as its
+  policies say), *Reset Windows Update* (new `SoftwareDistribution`; refused while an installation runs or a
+  restart is pending), *Update the Microsoft Store applications* (MDM interface of Windows; done in the
+  background, no result per application), Microsoft Defender signatures (only where Defender is the active
+  antivirus), clock synchronization, test of the domain trust (never repaired), BitLocker state (never a
+  recovery key), free disk space (files directly in `%windir%\Temp` older than 7 days, Delivery Optimization
+  cache).
   Restarting the spooler or the computer, clearing the print queue, starting TeamViewer, changing remote desktop, or any
   command on several computers, asks first. *Ask the users to restart...*, at
   the end of the list, opens *Send a message...* with the restart request ready.
+- **Repair Windows**, a menu apart from the quick commands so that none starts by a slip: *Check only*
+  (`DISM /ScanHealth`, `sfc /verifyonly`), *Check and repair* (`DISM /RestoreHealth`, `sfc /scannow`) and
+  *Clean up the component store* (`DISM /StartComponentCleanup`). A confirmation names the computers and says
+  how long it takes; the logged-on users get a message at the start and at the end; 4 computers at a time.
+  `sfc` runs even when `DISM` failed (the command is then reported as failed). Never restarts the computer.
+  Keep LiteDeploy open and the computers on until the end.
 - **Send a message...** to the users logged on to the computers (replaces a `msg *` script): up to
   255 characters (with a counter), ready texts (restart request, save your work, close your
   session), display time in seconds (300 by default, 0: until the user closes it), then a
@@ -342,7 +356,9 @@ Actions of the grid (checked computers, else the selected ones):
   instance per module, refused unless signed by the expected publisher), `TeamViewer` (Host or
   full client from its MSI, with the custom module, settings file, account assignment and service
   startup type of the site), `Tidy11` (Windows 11 baseline: Copilot, Recall, agentic features,
-  telemetry, ads; presets Safe, Full or AIOnly with per-setting overrides, optional app package removal; Apply or Revert; see [docs/modules/Tidy11.md](docs/modules/Tidy11.md)). A team's own modules can
+  telemetry, ads; presets Safe, Full or AIOnly with per-setting overrides, optional app package removal; Apply or Revert; see [docs/modules/Tidy11.md](docs/modules/Tidy11.md)),
+  `WindowsUpdate` (finds and installs the Windows updates from the source set by policy: WSUS, Intune or
+  Windows Update; never restarts; see *WindowsUpdate* in [docs/modules.md](docs/modules.md)). A team's own modules can
   live in a shared modules folder (same options).
 - **PowerShell**: PowerShell 7 is kept up to date by the `PowerShell7` module (MSI for the
   machine, latest 7.6 LTS release, signed by Microsoft; `pwsh` closed before the install), not by
@@ -382,7 +398,8 @@ Actions of the grid (checked computers, else the selected ones):
   administrator account that runs LiteDeploy, set once in *App > Options > Software updates* the
   shared folder of the team (type or paste the network path; *Save* warns when this computer
   cannot read it): it is the installer cache and holds the other folders at a fixed place
-  (`LiteDeploy\modules`, `LiteDeploy\catalogs`, `SIW`, `Tools`, each optional). A folder kept
+  (`LiteDeploy\modules`, `LiteDeploy\catalogs`, `LiteDeploy\hotfixes`, `SIW`,
+  `Tools`, each optional). A folder kept
   elsewhere is set in `settings.xml` (see *Settings outside App > Options*). Then choose the credential (*Tools > Credentials*), then
   open *Software catalog...* and *Import module instances...* the team's catalogs (from the shared
   `catalogs` folder): this writes the package list and the module parameters of that user. See
@@ -396,6 +413,12 @@ Actions of the grid (checked computers, else the selected ones):
 ### Tools
 - *Tools > Credentials*: accounts in the Windows Credential Manager (shared with LiteTask), for
   the software updates (*App > Options*).
+- *Tools > Hotfixes...* (also in the menu of the checked computers): replaces files and writes or
+  deletes registry values (`HKLM`) on chosen computers, from a folder with a manifest
+  (`LiteDeploy\hotfixes` in the shared folder). SHA256 and publisher signature checked, services
+  stopped and restarted, previous files and values saved on the computer (*Undo...*) and put back when
+  a step fails; a test computer first, then waves. Format and permissions of the folder:
+  [docs/hotfixes.md](docs/hotfixes.md).
 - *Tools > Web versions...*: for the products of the shared installer cache (instances of
   `CachedInstaller` and `MsixProvision` with a `WingetId` parameter), the version of the cache
   against the latest one known to winget; *Download to the cache* puts a newer version next to
@@ -449,7 +472,7 @@ LiteDeploy writes a comment before each of them in the file; close LiteDeploy be
 | `QueueMaxDays` | by hand only | *Update when available*: a queued computer that has not answered after this many days leaves the queue; `0`: never | `7` |
 | `UpdatesStaleDays` | by hand only | *Offline/stale* filter: last logon older than this many days; `0`: never stale | `30` |
 | `SchedulerEngine` | *Tools > Scheduled Updates* | `internal` (while LiteDeploy is open) or `windows` (Windows scheduled tasks) | `internal` |
-| `UpdateCacheShare`, `SharedModulesFolder`, `SiwFolder`, `ToolsFolder` | by hand only | the installer cache, the update modules, SIW or the portable tools when they are not at their place in the shared folder (`SharedRoot`, *App > Options*) | empty |
+| `UpdateCacheShare`, `SharedModulesFolder`, `SharedHotfixesFolder`, `SiwFolder`, `ToolsFolder` | by hand only | the installer cache, the update modules, the hotfixes, SIW or the portable tools when they are not at their place in the shared folder (`SharedRoot`, *App > Options*) | empty |
 | `LoggingDir` | by hand only | standalone deployments: folder of the Windows Installer logs on each computer | `C$\LiteDeploy` of the computer |
 | `SiwHtml` | by hand only | `true`: also the HTML report of SIW (SIW runs twice) | `false` |
 | `WebCheckTime` | *Tools > Web Versions* | daily check of the web versions at this time (`HH:mm`); empty: none | empty |

@@ -203,6 +203,8 @@ namespace LiteDeploy.Worker
                 return Error("Module refused: " + verdict + " (" + signature.Status + ")");
 
             List<string> header = File.ReadLines(script).Take(ModuleParameters.HeaderLineCount).ToList();
+            // A longer time limit declared by the (signed) header
+            timeout = TimeSpan.FromMinutes(ModuleParameters.TimeoutMinutes(header, action, (int)timeout.TotalMinutes));
             // Install: only a module whose (signed) header declares it
             if (action == InstallPolicy.ModuleAction && !InstallPolicy.DeclaresInstall(header))
                 return Error(InstallPolicy.NotSupportedMessage(module.ModuleName));

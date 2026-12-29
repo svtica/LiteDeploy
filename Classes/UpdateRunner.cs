@@ -327,11 +327,24 @@ namespace LiteDeploy
             }
         }
 
+        /// <summary>Minutes a run may take: every call at its limit, a longer one for the modules that declare it. Pure logic, unit-tested.</summary>
+        internal static int RunMinutes(String command, IEnumerable<UpdatePackage> packages, IList<UpdateModule> modules)
+        {
+            int minutes = 5;
+            foreach (UpdatePackage p in packages)
+            {
+                if (command == "scan") { minutes += WingetTimeoutMinutes; continue; }
+                UpdateModule m = p.IsModule && modules != null ? modules.FirstOrDefault(x => String.Equals(x.Name, p.ModuleName, StringComparison.OrdinalIgnoreCase)) : null;
+                minutes += 2 * WingetTimeoutMinutes + (m == null ? WingetTimeoutMinutes : m.TimeoutMinutes);
+            }
+            return minutes;
+        }
+
         static UpdateRunResult RunWorker(String computer, String command, IList<UpdatePackage> packages, Action<Process> started,
             Action<WorkerMessage> onMessage, StoredCredential credential, UpdateRunResult result)
         {
             // Enough for every winget call of every package (list, upgrade or install, list), plus the copy
-            int timeoutMinutes = 5 + packages.Count * WingetTimeoutMinutes * (command == "scan" ? 1 : 3);
+            int timeoutMinutes = RunMinutes(command, packages, command != "scan" && packages.Any(p => p.IsModule) ? UpdateModules.List() : null);
             int timeoutMs = (int)TimeSpan.FromMinutes(timeoutMinutes + 2).TotalMilliseconds;
             PsExecOptions options = WithCredential(BuildOptions(computer, command, packages), credential);
             String method = RemoteRunner.Method;
@@ -392,8 +405,9 @@ namespace LiteDeploy
         /// <summary>One command of the fixed table QuickCommands ("LiteDeploy.Worker.exe quick &lt;id&gt;"), as SYSTEM.</summary>
         public static UpdateRunResult Quick(String computer, String quickCommandId)
         {
-            // gpupdate can take minutes: up to 4 per step on the computer, plus the connection
-            return RunSimple(computer, QuickCommands.WorkerArguments(quickCommandId, UserSettings.Current.MessageLanguage), 10);
+            // The time limits of the steps on the computer (gpupdate can take minutes, a repair hours), plus the connection
+            QuickCommand c = QuickCommands.Find(quickCommandId);
+            return RunSimple(computer, QuickCommands.WorkerArguments(quickCommandId, UserSettings.Current.MessageLanguage), Math.Max(10, c == null ? 0 : c.TimeoutMinutes + 5));
         }
 
         /// <summary>
@@ -421,6 +435,15 @@ namespace LiteDeploy
         public static UpdateRunResult RunPortableTool(String computer, String workerArguments, int timeoutMinutes)
         {
             return RunSimple(computer, workerArguments, timeoutMinutes);
+        }
+
+        /// <summary>
+        /// Hotfix ("LiteDeploy.Worker.exe hotfix ...", HotfixPolicy.WorkerArguments), as SYSTEM; its manifest and files
+        /// must already be in %windir%\LiteDeploy\work\Hotfix (HotfixLibrary). The services may take a minute each.
+        /// </summary>
+        public static UpdateRunResult Hotfix(String computer, String workerArguments)
+        {
+            return RunSimple(computer, workerArguments, 15);
         }
 
         /// <summary>The programs of the Uninstall keys of HKLM of the computer ("LiteDeploy.Worker.exe programs", read only).</summary>

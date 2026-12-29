@@ -96,6 +96,8 @@ Most of them come from an earlier in-house update script:
 | `TeamsBootstrapper` | New Microsoft Teams provisioned for all users (`MSTeams` package) | Check: provisioned version against the offline package of the cache (`<cache>\Teams\MSTeams-x64.msix`) when there is one; `notinstalled` when Teams is not provisioned. Update: `teamsbootstrapper.exe` from the cache or from Microsoft's documented link, signed by Microsoft Corporation, run with `-p` (or `-p -o <msix>` with the offline package, also signed by Microsoft); its JSON output must say `success`. Closes `ms-teams` |
 | `Tidy11` | Windows 11 workstation baseline of the [Tidy11](https://github.com/svtica/Tidy11) project: Copilot, Recall, agentic features, AI in Paint / Notepad / Edge / Microsoft 365, telemetry, ads, web search, Xbox; optional removal of AI and consumer app packages (see [Tidy11](modules/Tidy11.md)) | Check: machine policies, services, user values of the loaded user hives, packages to remove, against the preset (`Safe`, `Full`, `AIOnly`) and the per-setting overrides; `outdated` with the differences. Update: writes them (HKLM, loaded user hives, Default profile), disables services and tasks, removes the packages, checks again (3010 when the Recall feature asks for a restart). `Mode=Revert` removes the values (packages are not reinstalled). No process closed |
 
+| `WindowsUpdate` | Updates that Windows Update offers to the computer (see *WindowsUpdate*) | Check: the updates neither installed nor hidden, from the source set by policy (WSUS, Intune, Windows Update); nothing is downloaded. Update: licence, download and silent install, one at a time; 3010 when a restart is needed, never restarts. Drivers, new versions of Windows, optional updates and Defender definitions only when asked |
+
 `CachedInstaller`, `MsixProvision`, `PrinterDrivers`, `PSGalleryModule`, `TeamsBootstrapper` and `TeamViewer` are generic: their content comes from the
 shared installer cache or from their parameters (see below), nothing in the module is specific to an organisation. Like every
 module, they only act on computers where the check says `outdated`: `TeamsBootstrapper` updates the
@@ -584,6 +586,40 @@ packages (`Full`, `ExtraPackages`); `Mode=Revert` to take it back. Nothing in th
 Full documentation: [docs/modules/Tidy11.md](modules/Tidy11.md) (English),
 [docs/modules/Tidy11.fr.md](modules/Tidy11.fr.md) (français).
 
+## WindowsUpdate
+
+Finds and installs the Windows updates now, instead of waiting for the next automatic pass of the
+computer. It asks the Windows Update Agent of the computer, with the source and the rules the computer
+already has: WSUS, Windows Update for Business (group policy or Intune) or Windows Update. It changes no
+policy, no service and no setting, and needs nothing in the cache.
+
+| Parameter | Default | |
+|---|---|---|
+| `ExcludeKB` | *(empty)* | KB numbers never installed, separated by `;` (`KB5001234;KB5005678`) |
+| `Drivers` | `no` | `yes`: also the driver and firmware updates |
+| `FeatureUpgrades` | `no` | `yes`: also the upgrades to a new version of Windows |
+| `Optional` | `no` | `yes`: also the optional updates and the previews |
+| `Definitions` | `no` | `yes`: also the Microsoft Defender definitions; released several times a day, they often leave every computer `outdated` |
+| `MaxMinutes` | `60` | No new update is started after that many minutes (5 to 60) |
+
+- **Check** downloads and installs nothing. The *installed* version is the build of Windows, the
+  *available* one the KB numbers waiting (`KB5001234 KB5005678 +2`). The message names the updates, counts
+  those left out by the parameters, and says when a restart is pending.
+- **Update** takes the updates one at a time: licence accepted, download if needed, silent install. A
+  failure does not stop the next ones; the message gives the result of each, and an update that failed
+  makes the result an error. An installed update that waits for a restart is not counted as waiting any
+  more: the computer is up to date, *Restart pending*.
+- **Restart**: never done by the module. Exit code 3010 (*Restart required*); use the quick commands
+  (*Restart the computer in 5 minutes*, *Ask the users to restart...*).
+- **Time**: the module declares `# Timeout: 90`. An update that is still installing after 90 minutes gives an
+  error in LiteDeploy, but Windows may go on with it: check again later. A computer keeps its place
+  in the queue all that time: prefer small groups, or a schedule outside business hours.
+
+Limits: the list is the one the policies allow. A deferred, paused or unapproved update is not offered, and
+*up to date* means "nothing offered now". An update that may ask a question is left out. When the computer
+is already installing by itself, or needs a restart first, *Update* says so and installs nothing.
+Servers follow the usual guard (*Include servers*).
+
 ## Web versions
 
 *Tools > Web versions...* (also *Software catalog > Web versions...*) tells which products of the
@@ -710,7 +746,7 @@ computer, for each administrator account, once:
 | What | Where | File |
 |---|---|---|
 | Shared folder of the team (network path) | *App > Options > Software updates* | `settings.xml` (`SharedRoot`) |
-| A folder that is elsewhere (cache, modules, SIW, tools) | by hand | `settings.xml` (`UpdateCacheShare`, `SharedModulesFolder`, `SiwFolder`, `ToolsFolder`) |
+| A folder that is elsewhere (cache, modules, hotfixes, SIW, tools) | by hand | `settings.xml` (`UpdateCacheShare`, `SharedModulesFolder`, `SharedHotfixesFolder`, `SiwFolder`, `ToolsFolder`) |
 | Credential of the software updates | *Tools > Credentials*, then *App > Options* | Windows Credential Manager, `settings.xml` (`UpdateCredential`) |
 | Include servers, remote method, business hours | *App > Options > Software updates* | `settings.xml` |
 | Software catalog | *Software catalog...* (tool bar of the main window) | `packages.txt` |
@@ -752,14 +788,14 @@ a module without `# Install: yes` line never receives `-Action Install`):
 
 | | |
 |---|---|
-| Header | `# LiteDeploy-Module` (required), `# Label:`, `# Processes:`, `# Install: yes` (optional, see *Install action*), `# Parameter:` lines; all in the first 40 lines |
+| Header | `# LiteDeploy-Module` (required), `# Label:`, `# Processes:`, `# Install: yes` (optional, see *Install action*), `# Timeout:` (optional, see *Time limit*), `# Parameter:` lines; all in the first 40 lines |
 | Action | `-Action Check` or `-Action Update`; `-Action Install` only when the header declares `# Install: yes` (add `'Install'` to the `ValidateSet` of `-Action`); `-Action Uninstall` only when it declares `# Uninstall: yes` (see *Uninstall action*) |
 | Parameters | Environment variables `LITEDEPLOY_PARAM_<Name>`, one per parameter of the header (see *Module parameters*); an empty value sets no variable |
 | Cache | `LITEDEPLOY_CACHE`: the shared installer cache, when one is set |
 | Instance | `LITEDEPLOY_INSTANCE`: the instance name, for `module:<Name>/<Instance>` (modules with `# Instances: yes`, see *Module instances*) |
 | Result | one line `LDW1<TAB>type=module<TAB>status=...` (function `Write-LiteDeployResult` of the template); `status`: `uptodate`, `outdated`, `notinstalled` or `error`; optional `installed`, `available`, `message` (URI-escaped) |
 | Exit code | `0`; `3010` after an update or an install that needs a restart; anything else is a failure |
-| Time limit | 15 minutes per action |
+| Time limit | 15 minutes per action. `# Timeout: <minutes>` in the header gives more to *Update* and *Install* (180 at most); *Check* and *Uninstall* keep 15 minutes |
 
 ### Uninstall action
 

@@ -55,6 +55,10 @@
 //                                  [--allow-servers [--allow-domain-controllers]]
 //                                  (portable report tool of the fixed table:
 //                                  PortableToolRunner, PortableToolPolicy)
+//          LiteDeploy.Worker.exe hotfix check|apply|undo --id X --manifest-sha256 H
+//                                  [--allow-servers [--allow-domain-controllers]]
+//                                  (files and registry values of a manifest:
+//                                  HotfixRunner, HotfixEngine, HotfixPolicy)
 //          --output <file> (any command): the messages are also written to
 //          that file, flushed line by line. Used by the WinRM method, where the
 //          worker runs in a scheduled task without a console to read.
@@ -172,6 +176,17 @@ namespace LiteDeploy.Worker
                     return ExitUsage;
                 }
                 return PortableToolRunner.Run(tool, Emit);
+            }
+            if (args != null && args.Length >= 1 && args[0].Equals(HotfixPolicy.Command, StringComparison.OrdinalIgnoreCase))
+            {
+                HotfixRequest hotfix;
+                string hotfixError = HotfixPolicy.ParseArguments(args, out hotfix);
+                if (hotfixError != null)
+                {
+                    Emit(WorkerProtocol.Format("type", WorkerProtocol.TypeError, "message", hotfixError));
+                    return ExitUsage;
+                }
+                return HotfixRunner.Run(hotfix, Emit);
             }
             if (args != null && args.Length >= 1 && args[0].Equals(UserMessage.WorkerCommand, StringComparison.OrdinalIgnoreCase))
             {
@@ -655,9 +670,6 @@ namespace LiteDeploy.Worker
             return path.IndexOfAny(new[] { '"', '*', '?', '<', '>', '|', '\r', '\n' }) < 0 && !path.Contains("..");
         }
 
-        /// <summary>Minutes per step of a quick command (gpupdate can take a while).</summary>
-        const int QuickStepTimeoutMinutes = 4;
-
         /// <summary>
         /// "quick &lt;id&gt;": the steps of a command of the fixed table (QuickCommands), from System32 (a file
         /// name or a path relative to System32),
@@ -665,12 +677,14 @@ namespace LiteDeploy.Worker
         /// </summary>
         static int RunQuick(QuickCommand quick, bool french)
         {
-            int code = 0;
+            int code = 0, failure = 0;
+            if (quick.TellUsers) TellUsers(false, french);
             foreach (QuickCommandStep template in quick.Steps)
             {
                 // The text shown to the users (restart comment) in the language of the messages
                 QuickCommandStep step = new QuickCommandStep { FileName = template.FileName, Arguments = QuickCommands.LocalizedArguments(quick, template, french),
-                    IgnoreFailure = template.IgnoreFailure, AcceptedCodes = template.AcceptedCodes, Display = template.Display };
+                    IgnoreFailure = template.IgnoreFailure, AcceptedCodes = template.AcceptedCodes, Display = template.Display,
+                    ContinueOnFailure = template.ContinueOnFailure, TimeoutMinutes = template.TimeoutMinutes, UnicodeOutput = template.UnicodeOutput };
                 Emit(WorkerProtocol.Format("type", QuickCommands.TypeOutput, "text", "> " + step.Text));
                 code = RunQuickStep(step);
                 if (code != 0 && step.IsSuccess(code))
@@ -678,16 +692,33 @@ namespace LiteDeploy.Worker
                     Emit(WorkerProtocol.Format("type", QuickCommands.TypeOutput, "text", "Exit code " + code + ": accepted"));
                     code = 0;
                 }
+                if (code != 0 && step.ContinueOnFailure)
+                {
+                    Emit(WorkerProtocol.Format("type", QuickCommands.TypeOutput, "text", "Exit code " + code));
+                    if (failure == 0) failure = code;
+                    continue;
+                }
                 if (code != 0 && !step.IgnoreFailure) break;
             }
+            if (code == 0) code = failure;
+            if (quick.TellUsers) TellUsers(true, french);
             Emit(WorkerProtocol.Format("type", QuickCommands.TypeResult, "id", quick.Id, "code", code.ToString(), "computer", Environment.MachineName));
             return code == 0 ? 0 : 1;
         }
 
+        // Nobody logged on, or a message that cannot be shown: the command runs all the same
+        static void TellUsers(bool done, bool french)
+        {
+            MessageOutcome outcome = SessionMessenger.Send(QuickCommands.UserTitle(french), QuickCommands.UserText(done, french), QuickCommands.RepairMessageSeconds);
+            string users = outcome.Users.Count == 0 ? "no user logged on" : string.Join(", ", outcome.Users);
+            Emit(WorkerProtocol.Format("type", QuickCommands.TypeOutput, "text", (done ? "End message: " : "Start message: ") + users
+                + (outcome.Errors.Count > 0 ? " (" + string.Join(" | ", outcome.Errors) + ")" : "")));
+        }
+
         static int RunQuickStep(QuickCommandStep step)
         {
-            Encoding oem;
-            try { oem = Encoding.GetEncoding(System.Globalization.CultureInfo.CurrentCulture.TextInfo.OEMCodePage); }
+            Encoding oem = Encoding.Unicode;
+            try { if (!step.UnicodeOutput) oem = Encoding.GetEncoding(System.Globalization.CultureInfo.CurrentCulture.TextInfo.OEMCodePage); }
             catch (Exception) { oem = Encoding.Default; }
             ProcessStartInfo psi = new ProcessStartInfo(System.IO.Path.Combine(Environment.SystemDirectory, step.FileName), step.Arguments)
             {
@@ -704,7 +735,7 @@ namespace LiteDeploy.Worker
                 {
                     DataReceivedEventHandler relay = (s, e) =>
                     {
-                        if (!string.IsNullOrWhiteSpace(e.Data))
+                        if (!string.IsNullOrWhiteSpace(e.Data) && !(step.TimeoutMinutes > QuickCommands.DefaultStepMinutes && QuickCommands.IsProgressLine(e.Data)))
                             lock (psi) Emit(WorkerProtocol.Format("type", QuickCommands.TypeOutput, "text", e.Data.TrimEnd()));
                     };
                     p.OutputDataReceived += relay;
@@ -712,10 +743,10 @@ namespace LiteDeploy.Worker
                     p.Start();
                     p.BeginOutputReadLine();
                     p.BeginErrorReadLine();
-                    if (!p.WaitForExit((int)TimeSpan.FromMinutes(QuickStepTimeoutMinutes).TotalMilliseconds))
+                    if (!p.WaitForExit((int)TimeSpan.FromMinutes(step.TimeoutMinutes).TotalMilliseconds))
                     {
                         try { p.Kill(); } catch (Exception) { }
-                        Emit(WorkerProtocol.Format("type", QuickCommands.TypeOutput, "text", "Timed out after " + QuickStepTimeoutMinutes + " minutes"));
+                        Emit(WorkerProtocol.Format("type", QuickCommands.TypeOutput, "text", "Timed out after " + step.TimeoutMinutes + " minutes"));
                         return 1460;   // ERROR_TIMEOUT
                     }
                     p.WaitForExit();   // the last lines of the redirected output
