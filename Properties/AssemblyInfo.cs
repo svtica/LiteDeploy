@@ -14,7 +14,7 @@ using System.Resources;
 // set of attributes. Change these attribute values to modify the information
 // associated with an assembly.
 [assembly: AssemblyTitle("Lite Deploy")]
-[assembly: AssemblyDescription("Front end GUI for PsExec")]
+[assembly: AssemblyDescription("A simple deployment tool")]
 [assembly: AssemblyConfiguration("")]
 [assembly: AssemblyCompany("LiteApps")]
 [assembly: AssemblyProduct("Lite Deploy")]
