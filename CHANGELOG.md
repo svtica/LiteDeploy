@@ -5,6 +5,21 @@ All notable changes to LiteDeploy are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- Module `Tidy11`: setting `StartupDelay` (startup apps open right after sign-in, without waiting for
+  an idle computer), on with `Safe` and `Full`.
+- Module `Tidy11`: Windows 11 26H2 (build 26300) policies: agent connectors, Microsoft 365 Copilot
+  setup screen at sign-in, Get Started app (`Ads`), app dependency inventory (`Telemetry`).
+
+### Changed
+
+- Module `Tidy11`: in-app browsing and Cowork actions of the Copilot desktop app always off; `EdgeAI`
+  also turns off browsing with Copilot and Cowork actions; `Widgets` also covers the board and the
+  lock screen.
+
 ## [1.0.51] - 2026-12-28
 
 ### Added

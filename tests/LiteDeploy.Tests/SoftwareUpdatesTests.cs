@@ -532,7 +532,7 @@ namespace LiteDeploy.Tests
             Assert.AreEqual(0, tidy.Processes.Length, "nothing to close");
             Assert.IsFalse(tidy.Instances);
             string[] settings = { "RemoveCopilotApp", "PaintAI", "NotepadAI", "EdgeAI", "OfficeCopilot", "Telemetry", "ErrorReporting", "Ads",
-                "ActivityHistory", "Location", "Widgets", "WebSearch", "ContextMenu", "EdgeTweaks", "OfficeTelemetry", "Xbox", "GameDVR", "RemoveAIPackages", "RemoveConsumerApps" };
+                "ActivityHistory", "Location", "Widgets", "WebSearch", "ContextMenu", "EdgeTweaks", "OfficeTelemetry", "Xbox", "GameDVR", "StartupDelay", "RemoveAIPackages", "RemoveConsumerApps" };
             CollectionAssert.AreEqual(new[] { "Mode", "Preset" }.Concat(settings).Concat(new[] { "ExtraPackages" }).ToArray(), tidy.Parameters.Select(p => p.Name).ToArray(),
                 "every parameter within the header lines");
             Assert.IsFalse(tidy.Parameters.Any(p => p.Required || p.Secret), "every parameter has a default, none is secret");

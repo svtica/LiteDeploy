@@ -5,7 +5,8 @@
 `modules/Tidy11.ps1` keeps Windows 11 workstations free of Copilot, Recall and the other consumer
 features an organization does not want. It carries the baseline of the
 [Tidy11](https://github.com/svtica/Tidy11) project (same keys as its GUI presets and its Intune
-remediation), checked against Windows 11 24H2 (build 26100), 25H2 (26200) and 26H1 (28000).
+remediation), checked against Windows 11 24H2 (build 26100), 25H2 (26200), 26H2 (26300) and
+26H1 (28000).
 
 The baseline is inside the module: nothing to put in the shared installer cache, nothing to
 download. Like every shipped module, it is signed with the release and run as SYSTEM by the worker
@@ -41,31 +42,34 @@ The value `default` of version 1.0.48 is still read as `preset`.
 |---|---|---|---|---|
 | `Mode` | | | | `Apply` (default) or `Revert` (see *Revert*) |
 | `Preset` | | | | `Safe`, `Full` or `AIOnly` |
-| `RemoveCopilotApp` | yes | yes | yes | Microsoft policy `RemoveMicrosoftCopilotApp` (machine and user): one-time uninstall of the Copilot app where the user did not install it and has not started it recently (25H2 with the April 2026 update, 26H1). Pro, Enterprise, Education |
+| `RemoveCopilotApp` | yes | yes | yes | Microsoft policy `RemoveMicrosoftCopilotApp` (machine and user): one-time uninstall of the Copilot app where the user did not install it and has not started it recently (25H2 with the April 2026 update, 26H1, 26H2). Pro, Enterprise, Education |
 | `PaintAI` | yes | yes | yes | Paint: Cocreator, Image Creator, generative fill and erase, background removal |
 | `NotepadAI` | yes | yes | yes | Notepad: `WindowsNotepad\DisableAIFeatures` (Notepad 11.2503 or later) |
-| `EdgeAI` | yes | yes | yes | Edge: `EdgeCopilotEnabled=0`, sidebar, page context, Compose, AI history search, AI themes, built-in AI APIs, Microsoft 365 Copilot Chat icon |
+| `EdgeAI` | yes | yes | yes | Edge: `EdgeCopilotEnabled=0`, sidebar, page context, Compose, AI history search, AI themes, built-in AI APIs, Microsoft 365 Copilot Chat icon, browsing with Copilot, Cowork actions |
 | `OfficeCopilot` | yes | yes | yes | Microsoft 365 apps: machine policy `disablecopilot`, per-user toggles of Word, Excel, PowerPoint, OneNote and Outlook |
-| `Telemetry` | yes | yes | no | Lowest telemetry level of the edition (0 Enterprise/Education, 1 Pro, 2 Home), device name not sent, `DiagTrack` and `dmwappushservice` disabled, Application Experience, Autochk, CEIP, DiskDiagnostic and Feedback tasks disabled, feedback requests off, app launch tracking off |
+| `Telemetry` | yes | yes | no | Lowest telemetry level of the edition (0 Enterprise/Education, 1 Pro, 2 Home), device name not sent, `DiagTrack` and `dmwappushservice` disabled, Application Experience, Autochk, CEIP, DiskDiagnostic and Feedback tasks disabled, feedback requests off, app launch tracking off, app dependency inventory off (26H2) |
 | `ErrorReporting` | yes | yes | no | Windows Error Reporting disabled (policy and its tasks) |
-| `Ads` | yes | yes | no | Spotlight, suggestions and silently installed apps, consumer content and account notifications, advertising ID, tailored experiences, Start recommendations |
+| `Ads` | yes | yes | no | Spotlight, suggestions and silently installed apps, consumer content and account notifications, advertising ID, tailored experiences, Start recommendations, Get Started app (26H2) |
 | `ActivityHistory` | yes | yes | no | Activity history neither collected nor uploaded |
 | `Location` | yes | yes | no | Location services disabled (`lfsvc` too). The automatic time zone stops working |
-| `Widgets` | yes | yes | no | Widgets (news and interests) disabled |
+| `Widgets` | yes | yes | no | Widgets (news and interests) disabled, board and lock screen included |
 | `WebSearch` | yes | yes | no | No Bing results nor suggestions in the Start search |
 | `ContextMenu` | yes | yes | no | Full (classic) right-click menu of File Explorer, per user |
 | `EdgeTweaks` | yes | yes | no | Edge: no first-run pages, no startup boost, no background mode |
 | `OfficeTelemetry` | yes | yes | no | Telemetry of the Microsoft 365 apps off. The connected experiences (co-authoring, Designer...) are kept, unlike the Tidy11 GUI |
 | `Xbox` | yes | yes | no | `XblAuthManager`, `XblGameSave`, `XboxNetApiSvc` disabled. `XboxGipSvc` is left alone: other game controllers and some USB devices use it |
 | `GameDVR` | yes | yes | no | Game Bar recording off (machine policy, user settings) |
+| `StartupDelay` | yes | yes | no | Startup apps open right after sign-in: no delay, no wait for an idle computer (`StartupDelayInMSec=0`, `WaitForIdleState=0`, per user). Not officially documented by Microsoft |
 | `RemoveAIPackages` | no | yes | no | Uninstalls `Microsoft.Copilot`, `Microsoft.Windows.Ai.Copilot.Provider`, `Microsoft.MicrosoftOfficeHub` (the Microsoft 365 Copilot app) and disables the `Recall` optional feature |
 | `RemoveConsumerApps` | no | yes | no | Uninstalls Bing News, Bing Weather, Bing Search, Solitaire Collection, Clipchamp, personal Teams (`MicrosoftTeams`; Teams for work, `MSTeams`, is kept), Get Help, Tips, Feedback Hub, Xbox apps, Movies & TV, Mixed Reality Portal, Skype, Cortana |
 | `ExtraPackages` | empty | empty | empty | Other packages to uninstall (see *Package removal*); does not follow the preset |
 
 Always applied, whatever the preset: Windows Copilot (policy, taskbar button, *Ask Copilot* in
-File Explorer), Recall (data analysis, snapshots, export), Click to Do, the Settings agent, agent
+File Explorer), in-app browsing and Cowork actions of the Copilot desktop app (version 152 or
+later), Recall (data analysis, snapshots, export), Click to Do, the Settings agent, agent
 workspaces, agent connectors and remote agent connectors (enum policies, `2` = force disable),
-generative AI access of apps and system AI models, typing and inking data.
+generative AI access of apps and system AI models, the Microsoft 365 Copilot setup screen at
+sign-in (26H2), typing and inking data.
 
 Not included (Tidy11 GUI only): Microsoft account blocks, taskbar layout, firewall blocks, classic
 apps.
@@ -106,8 +110,10 @@ apps.
 
 - Microsoft documents the Settings agent and agent policies for Enterprise and Education; Pro may
   ignore them. Every other setting applies to Pro.
-- `RemoveMicrosoftCopilotApp` needs 25H2 with the April 2026 update or 26H1; earlier builds ignore
+- `RemoveMicrosoftCopilotApp` needs 25H2 with the April 2026 update, 26H1 or 26H2; earlier builds ignore
   it (the `RemoveAIPackages` setting removes the app anyway).
+- 26H2 shares the code of 24H2 and 25H2 and is switched on by an enablement package; its new policies
+  are written on every build, earlier ones ignore them.
 - 26H1 ships only on new hardware platforms; the keys are the same as on 24H2 and 25H2. The message
   of *Check* gives the build and the edition of each computer.
 

@@ -6,20 +6,21 @@
 # Parameter: RemoveCopilotApp default=preset values=preset|yes|no yes: set the Microsoft policy that uninstalls the Copilot app once (not undone by Revert)
 # Parameter: PaintAI default=preset values=preset|yes|no yes: turn off AI in Paint (Cocreator, Image Creator, generative fill and erase, background removal)
 # Parameter: NotepadAI default=preset values=preset|yes|no yes: turn off AI in Notepad (Copilot, rewrite, summarize)
-# Parameter: EdgeAI default=preset values=preset|yes|no yes: turn off Copilot in Edge (sidebar, page context, Compose, AI history search and themes)
+# Parameter: EdgeAI default=preset values=preset|yes|no yes: turn off Copilot in Edge (sidebar, page context, Compose, AI history search and themes, agent browsing)
 # Parameter: OfficeCopilot default=preset values=preset|yes|no yes: turn off Copilot in the Microsoft 365 apps
 # Parameter: Telemetry default=preset values=preset|yes|no yes: lowest telemetry level, disable DiagTrack, dmwappushservice and the telemetry tasks
 # Parameter: ErrorReporting default=preset values=preset|yes|no yes: turn off Windows Error Reporting
 # Parameter: Ads default=preset values=preset|yes|no yes: turn off Spotlight, suggestions, consumer content, advertising ID and Start recommendations
 # Parameter: ActivityHistory default=preset values=preset|yes|no yes: stop collecting and uploading the activity history
 # Parameter: Location default=preset values=preset|yes|no yes: turn off location services (the automatic time zone stops working)
-# Parameter: Widgets default=preset values=preset|yes|no yes: turn off Widgets (news and interests)
+# Parameter: Widgets default=preset values=preset|yes|no yes: turn off Widgets (news and interests, board, lock screen)
 # Parameter: WebSearch default=preset values=preset|yes|no yes: remove Bing web results and suggestions from the Start search
 # Parameter: ContextMenu default=preset values=preset|yes|no yes: bring back the classic (full) right-click menu of File Explorer
 # Parameter: EdgeTweaks default=preset values=preset|yes|no yes: Edge without first-run pages, startup boost and background mode
 # Parameter: OfficeTelemetry default=preset values=preset|yes|no yes: turn off the telemetry of the Microsoft 365 apps (connected experiences kept)
 # Parameter: Xbox default=preset values=preset|yes|no yes: disable the Xbox Live services (XboxGipSvc kept: other game controllers use it)
 # Parameter: GameDVR default=preset values=preset|yes|no yes: turn off Game Bar recording (Game DVR)
+# Parameter: StartupDelay default=preset values=preset|yes|no yes: open the startup apps right after sign-in (no delay, no wait for an idle computer)
 # Parameter: RemoveAIPackages default=preset values=preset|yes|no yes: uninstall the Copilot and Microsoft 365 Copilot apps, remove the Recall optional feature (not undone by Revert)
 # Parameter: RemoveConsumerApps default=preset values=preset|yes|no yes: uninstall consumer apps: Bing News and Weather, Solitaire, Clipchamp, personal Teams, Tips... (not undone by Revert)
 # Parameter: ExtraPackages default= Other app packages to uninstall, names separated by ; (a * at the end matches the start of the name); system packages are refused
@@ -32,10 +33,11 @@
 .DESCRIPTION
     Self-contained: the baseline is in this file, so the signed module is the
     only thing LiteDeploy copies to the computer. Same keys as the Tidy11
-    project (GUI presets, Tidy11-Remediate.ps1, Tidy11-User.ps1), checked on Windows 11 24H2 (26100), 25H2 (26200) and
-    26H1 (28000).
+    project (GUI presets, Tidy11-Remediate.ps1, Tidy11-User.ps1), checked on Windows 11 24H2 (26100), 25H2 (26200),
+    26H2 (26300) and 26H1 (28000).
 
-    Always applied: Windows Copilot, Recall, Click to Do, the Settings agent,
+    Always applied: Windows Copilot, in-app browsing and Cowork actions of the
+    Copilot desktop app, Recall, Click to Do, the Settings agent,
     agent workspaces and agent connectors, generative AI access of the apps,
     Copilot taskbar button and Ask Copilot menu, typing and inking data.
 
@@ -95,7 +97,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 
-$BaselineVersion = '2026.12'
+$BaselineVersion = '2026.12.1'
 
 function Write-LiteDeployResult([string] $Status, [string] $Installed, [string] $Available, [string] $Message) {
     $fields = @('LDW1', 'type=module', "status=$([uri]::EscapeDataString($Status))")
@@ -119,7 +121,7 @@ if ($preset -notmatch '^(?i)(Safe|Full|AIOnly)$') { throw "Parameter Preset: '$p
 
 $allSettings = @('RemoveCopilotApp', 'PaintAI', 'NotepadAI', 'EdgeAI', 'OfficeCopilot', 'Telemetry', 'ErrorReporting', 'Ads',
                  'ActivityHistory', 'Location', 'Widgets', 'WebSearch', 'ContextMenu', 'EdgeTweaks', 'OfficeTelemetry',
-                 'Xbox', 'GameDVR', 'RemoveAIPackages', 'RemoveConsumerApps')
+                 'Xbox', 'GameDVR', 'StartupDelay', 'RemoveAIPackages', 'RemoveConsumerApps')
 $packageSettings = @('RemoveAIPackages', 'RemoveConsumerApps')
 # Settings of each preset (the others are off)
 $presetSettings = @{
@@ -178,9 +180,14 @@ M $ai 'DisableSettingsAgent' 1
 # Agentic features: enums, 2 = force disable (1 would force them on)
 M $ai 'DisableAgentWorkspaces' 2
 M $ai 'DisableAgentConnectors' 2
+M $ai 'ConfigureAgentConnectors' 2   # name used by the 26H2 administrative template
 M $ai 'DisableRemoteAgentConnectors' 2
+# Copilot desktop app (version 152+): in-app browsing is on by default for work accounts from January 2027
+M 'SOFTWARE\Policies\Microsoft\Copilot' 'BrowsingEnabled' 0
+M 'SOFTWARE\Policies\Microsoft\Copilot' 'CopilotCoworkToolActionsEnabled' 0
 M "$pol\AppPrivacy" 'LetAppsAccessGenerativeAI' 2
 M "$pol\AppPrivacy" 'LetAppsAccessSystemAIModels' 2
+M "$pol\CloudContent" 'DisableCopilotPinScreen' 1   # Microsoft 365 Copilot setup screen at sign-in (26H2)
 U 'Software\Policies\Microsoft\Windows\WindowsCopilot' 'TurnOffWindowsCopilot' 1
 U 'Software\Policies\Microsoft\Windows\WindowsAI' 'DisableAIDataAnalysis' 1
 U 'Software\Policies\Microsoft\Windows\WindowsAI' 'DisableClickToDo' 1
@@ -204,7 +211,8 @@ if ($on.NotepadAI) { M 'SOFTWARE\Policies\WindowsNotepad' 'DisableAIFeatures' 1 
 if ($on.EdgeAI) {
     foreach ($n in 'EdgeCopilotEnabled', 'HubsSidebarEnabled', 'CopilotPageContext', 'EdgeEntraCopilotPageContext',
                    'EdgeHistoryAISearchEnabled', 'ComposeInlineEnabled', 'BuiltInAIAPIsEnabled', 'AIGenThemesEnabled',
-                   'ShareBrowsingHistoryWithCopilotSearchAllowed', 'Microsoft365CopilotChatIconEnabled') {
+                   'ShareBrowsingHistoryWithCopilotSearchAllowed', 'Microsoft365CopilotChatIconEnabled',
+                   'AllowBrowsingWithCopilot', 'CopilotCoworkToolActionsEnabled') {
         M $edge $n 0
     }
 }
@@ -215,6 +223,7 @@ if ($on.OfficeCopilot) {
 if ($on.Telemetry) {
     M "$pol\DataCollection" 'AllowTelemetry' $telemetryLevel
     M "$pol\DataCollection" 'AllowDeviceNameInTelemetry' 0
+    M "$pol\AppCompat" 'DisableApplicationInboxDependencyData' 1   # 26H2
     U $adv 'Start_TrackProgs' 0
     U 'Software\Microsoft\Siuf\Rules' 'NumberOfSIUFInPeriod' 0
 }
@@ -223,7 +232,7 @@ if ($on.Ads) {
     M "$pol\AdvertisingInfo" 'DisabledByGroupPolicy' 1
     foreach ($n in 'DisableWindowsSpotlightFeatures', 'DisableWindowsSpotlightOnSettings', 'DisableConsumerFeatures',
                    'DisableWindowsConsumerFeatures', 'DisableSoftLanding', 'DisableAccountNotifications',
-                   'DisableConsumerAccountStateContent') {
+                   'DisableConsumerAccountStateContent', 'DisableGetStarted') {
         M "$pol\CloudContent" $n 1
     }
     U 'Software\Policies\Microsoft\Windows\CloudContent' 'DisableTailoredExperiencesWithDiagnosticData' 1
@@ -238,7 +247,11 @@ if ($on.ActivityHistory) {
     foreach ($n in 'EnableActivityFeed', 'PublishUserActivities', 'UploadUserActivities') { M "$pol\System" $n 0 }
 }
 if ($on.Location) { M "$pol\LocationAndSensors" 'DisableLocation' 1 }
-if ($on.Widgets) { M 'SOFTWARE\Policies\Microsoft\Dsh' 'AllowNewsAndInterests' 0 }
+if ($on.Widgets) {
+    M 'SOFTWARE\Policies\Microsoft\Dsh' 'AllowNewsAndInterests' 0
+    M 'SOFTWARE\Policies\Microsoft\Dsh' 'DisableWidgetsBoard' 1
+    M 'SOFTWARE\Policies\Microsoft\Dsh' 'DisableWidgetsOnLockScreen' 1
+}
 if ($on.WebSearch) {
     M "$pol\Explorer" 'DisableSearchBoxSuggestions' 1
     M "$pol\Windows Search" 'DisableWebSearch' 1
@@ -264,6 +277,11 @@ if ($on.GameDVR) {
     M "$pol\GameDVR" 'AllowGameDVR' 0
     U 'Software\Microsoft\Windows\CurrentVersion\GameDVR' 'AppCaptureEnabled' 0
     U 'System\GameConfigStore' 'GameDVR_Enabled' 0
+}
+if ($on.StartupDelay) {
+    # Windows 11 holds the startup apps until the computer is idle (not documented by Microsoft)
+    U 'Software\Microsoft\Windows\CurrentVersion\Explorer\Serialize' 'StartupDelayInMSec' 0
+    U 'Software\Microsoft\Windows\CurrentVersion\Explorer\Serialize' 'WaitForIdleState' 0
 }
 
 # Values written by Tidy11 1.0 where no policy exists: removed in both modes
