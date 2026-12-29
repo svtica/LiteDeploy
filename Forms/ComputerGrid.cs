@@ -72,6 +72,7 @@ namespace LiteDeploy
         readonly ComputerActions actions;
         /// <summary>Send a message... (created here, after the quick commands).</summary>
         readonly ToolStripMenuItem messageItem = new ToolStripMenuItem();
+        readonly ToolStripMenuItem repairItem = new ToolStripMenuItem();
         readonly List<Process> running = new List<Process>();
         /// <summary>Checked package rows (package view), by row key.</summary>
         readonly HashSet<String> checkedKeys = new HashSet<String>();
@@ -133,6 +134,9 @@ namespace LiteDeploy
             messageItem.Click += (s, e) => actions.SendMessage(ActionTargets(), "");
             // In the right-click menu of the designer, after the quick commands (then moved with the other actions)
             rowMenu.Items.Insert(rowMenu.Items.IndexOf(quickCommandsItem) + 1, messageItem);
+            repairItem.Text = Localization.T("ComputerGrid.repairItem.Text", "Repair Windows");
+            rowMenu.Items.Insert(rowMenu.Items.IndexOf(quickCommandsItem) + 1, repairItem);
+            InitializeHotfixes();
             InitializeUninstallMode();
             InitializeQueue();
             InitializeToolbarTweaks();
@@ -195,7 +199,7 @@ namespace LiteDeploy
         bool deployEnabled = true;
 
         /// <summary>Work in progress (check, update or install).</summary>
-        internal bool Busy { get { return pending > 0; } }
+        internal bool Busy { get { return pending > 0 || HotfixesRunning; } }
 
         // ---- Settings ---------------------------------------------------------------
 
@@ -1459,7 +1463,7 @@ namespace LiteDeploy
                 return new ToolStripItem[]
                 {
                     targetsItem, targetsSeparator, checkTargetsItem, uninstallItem, uninstallOtherItem, installItem, queueItem, unqueueItem, installSeparator, pauseItem, resumeItem, nightOnlyItem, nightOnlyClearItem,
-                    menuSeparator, cardItem, teamViewerItem, remoteDesktopItem, commandPromptItem, quickCommandsItem, messageItem,
+                    menuSeparator, cardItem, teamViewerItem, remoteDesktopItem, commandPromptItem, quickCommandsItem, repairItem, messageItem, hotfixesItem,
                     processesItem, litePMItem, logsItem, wakeItem, pingItem, managementConsoleItem, adminShareItem, copyNameItem,
                     deploySeparator, deployItem, exportSeparator, inventoryItem, exportInventoryItem, siwItem, toolReportsItem, royalTsItem, removeSeparator, removeItem, unhideItem
                 };
@@ -1500,8 +1504,9 @@ namespace LiteDeploy
             nightOnlyItem.Enabled = idle && targets.Any(c => !IsNightOnly(c));
             nightOnlyClearItem.Enabled = idle && targets.Any(IsNightOnly);
             cardItem.Enabled = logsItem.Enabled = targets.Count > 0;
-            teamViewerItem.Enabled = remoteDesktopItem.Enabled = commandPromptItem.Enabled = quickCommandsItem.Enabled = messageItem.Enabled = targets.Count > 0;
+            teamViewerItem.Enabled = remoteDesktopItem.Enabled = commandPromptItem.Enabled = quickCommandsItem.Enabled = repairItem.Enabled = messageItem.Enabled = hotfixesItem.Enabled = targets.Count > 0;
             actions.FillQuickCommands(quickCommandsItem, ActionTargets);
+            actions.FillRepairCommands(repairItem, ActionTargets);
             royalTsItem.Enabled = exportInventoryItem.Enabled = ExportTargets().Count > 0;
             inventoryItem.Enabled = idle && targets.Count > 0 && !readingInventory;
             siwItem.Enabled = toolReportsItem.Enabled = targets.Count > 0;

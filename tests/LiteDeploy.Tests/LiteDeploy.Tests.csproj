@@ -37,6 +37,11 @@
     <Compile Include="..\..\src\LiteDeploy.Worker\SiwRunner.cs" Link="Worker\SiwRunner.cs" />
     <Compile Include="..\..\src\LiteDeploy.Worker\PortableToolRunner.cs" Link="Worker\PortableToolRunner.cs" />
     <Compile Include="..\..\src\LiteDeploy.Worker\ProgramRunner.cs" Link="Worker\ProgramRunner.cs" />
+    <Compile Include="..\..\src\LiteDeploy.Worker\HotfixEngine.cs" Link="Worker\HotfixEngine.cs" />
+    <Compile Include="..\..\src\LiteDeploy.Worker\HotfixSystem.cs" Link="Worker\HotfixSystem.cs" />
+    <Compile Include="..\..\src\LiteDeploy.Worker\HotfixRunner.cs" Link="Worker\HotfixRunner.cs" />
+    <Reference Include="System.ServiceProcess" />
+    <Reference Include="System.Xml.Linq" />
     <Reference Include="System.Management" />
     <!-- ProtectedData: the password of the remote PowerShell console (RemoteToolsTests) -->
     <Reference Include="System.Security" />

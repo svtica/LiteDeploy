@@ -39,6 +39,8 @@ namespace LiteDeploy
         public bool Install;
         /// <summary>The header declares "# Uninstall: yes": the module accepts "-Action Uninstall" (uninstall mode).</summary>
         public bool Uninstall;
+        /// <summary>Minutes an Update or Install may take ("# Timeout: 90" in the header, else the usual limit).</summary>
+        public int TimeoutMinutes = UpdateRunner.WingetTimeoutMinutes;
         /// <summary>The header says "# Instances: yes": one package row per instance ("module:Name/Instance").</summary>
         public bool Instances;
 
@@ -177,6 +179,7 @@ namespace LiteDeploy
             if (!lines.Any(l => l.Equals(Marker, StringComparison.OrdinalIgnoreCase))) return null;
 
             UpdateModule m = new UpdateModule { Name = name, Label = name, Path = path };
+            m.TimeoutMinutes = ModuleParameters.TimeoutMinutes(lines, "Update", UpdateRunner.WingetTimeoutMinutes);
             foreach (String line in lines)
             {
                 String label = Value(line, "Label");

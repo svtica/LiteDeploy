@@ -344,6 +344,17 @@ namespace LiteDeploy
                 case QuickCommands.DisableSleep: return Localization.T("ComputerActions.QuickDisableSleep", "Disable sleep and hibernation (on AC power)");
                 case QuickCommands.Restart: return Localization.T("ComputerActions.QuickRestart", "Restart the computer in 5 minutes (users are warned)");
                 case QuickCommands.CancelRestart: return Localization.T("ComputerActions.QuickCancelRestart", "Cancel a planned restart (shutdown /a)");
+                case QuickCommands.WindowsUpdateSearch: return Localization.T("ComputerActions.QuickWindowsUpdateSearch", "Windows Update: search for updates now");
+                case QuickCommands.StoreUpdate: return Localization.T("ComputerActions.QuickStoreUpdate", "Update the Microsoft Store applications");
+                case QuickCommands.DefenderSignatures: return Localization.T("ComputerActions.QuickDefenderSignatures", "Update the Microsoft Defender signatures");
+                case QuickCommands.WindowsUpdateReset: return Localization.T("ComputerActions.QuickWindowsUpdateReset", "Reset Windows Update (empty its download folder)");
+                case QuickCommands.SyncTime: return Localization.T("ComputerActions.QuickSyncTime", "Synchronize the clock (w32tm /resync)");
+                case QuickCommands.DomainTrust: return Localization.T("ComputerActions.QuickDomainTrust", "Test the trust relationship with the domain");
+                case QuickCommands.BitLockerStatus: return Localization.T("ComputerActions.QuickBitLockerStatus", "BitLocker state of the drives (manage-bde -status)");
+                case QuickCommands.FreeSpace: return Localization.T("ComputerActions.QuickFreeSpace", "Free disk space (old Windows temporary files, Delivery Optimization cache)");
+                case QuickCommands.RepairCheck: return Localization.T("ComputerActions.QuickRepairCheck", "Check only (DISM /ScanHealth, sfc /verifyonly)");
+                case QuickCommands.RepairWindows: return Localization.T("ComputerActions.QuickRepairWindows", "Check and repair (DISM /RestoreHealth, sfc /scannow)");
+                case QuickCommands.ComponentCleanup: return Localization.T("ComputerActions.QuickComponentCleanup", "Clean up the component store (DISM /StartComponentCleanup)");
                 default: return c.Label;
             }
         }
@@ -355,6 +366,7 @@ namespace LiteDeploy
             foreach (QuickCommand command in QuickCommands.All)
             {
                 QuickCommand c = command;
+                if (c.StartsGroup) parent.DropDownItems.Add(new ToolStripSeparator());
                 ToolStripMenuItem item = new ToolStripMenuItem(QuickCommandText(c)) { ToolTipText = c.CommandText };
                 item.Click += (s, e) => RunQuickCommand(c, targets());
                 parent.DropDownItems.Add(item);
@@ -364,6 +376,20 @@ namespace LiteDeploy
             ToolStripMenuItem askRestart = new ToolStripMenuItem(Localization.T("ComputerActions.AskRestart", "Ask the users to restart..."));
             askRestart.Click += (s, e) => SendMessage(targets(), RestartRequestText);
             parent.DropDownItems.Add(askRestart);
+            Theme.Apply(parent.DropDown);
+        }
+
+        /// <summary>The Repair Windows menu: long commands, apart from the quick ones so that none starts by a slip.</summary>
+        public void FillRepairCommands(ToolStripMenuItem parent, Func<List<String>> targets)
+        {
+            if (parent.DropDownItems.Count > 0) return;
+            foreach (QuickCommand command in QuickCommands.Repair)
+            {
+                QuickCommand c = command;
+                ToolStripMenuItem item = new ToolStripMenuItem(QuickCommandText(c) + "...") { ToolTipText = c.CommandText };
+                item.Click += (s, e) => RunQuickCommand(c, targets());
+                parent.DropDownItems.Add(item);
+            }
             Theme.Apply(parent.DropDown);
         }
 
@@ -452,7 +478,11 @@ namespace LiteDeploy
             if (command.Confirm || targets.Count > 1)
             {
                 String names = String.Join(", ", targets.Take(10)) + (targets.Count > 10 ? ", ..." : "");
-                if (MessageBox.Show(Owner, Localization.F("ComputerActions.ConfirmQuick", "Run \"{0}\" on {1} computer(s)?\n\n{2}", QuickCommandText(command), targets.Count, names),
+                String question = Localization.F("ComputerActions.ConfirmQuick", "Run \"{0}\" on {1} computer(s)?\n\n{2}", QuickCommandText(command), targets.Count, names);
+                if (command.TellUsers)
+                    question += "\n\n" + Localization.F("ComputerActions.ConfirmRepair",
+                        "This takes from 15 minutes to more than an hour per computer ({0} at a time), and can slow it down. The logged-on users are told at the start and at the end. The computers must stay on, and LiteDeploy open.", Parallelism);
+                if (MessageBox.Show(Owner, question,
                         Owner.Text, MessageBoxButtons.YesNo, command.Confirm ? MessageBoxIcon.Warning : MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes)
                     return;
             }

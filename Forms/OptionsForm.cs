@@ -239,8 +239,8 @@ namespace LiteDeploy
         {
             int apart = SharedLayout.CountApart(UserSettings.Current);
             sharedRootInfo.Text = apart > 0
-                ? Localization.F("OptionsForm.SharedApart", "Installers, LiteDeploy\\modules, LiteDeploy\\catalogs, SIW and Tools. {0} folder(s) set elsewhere in settings.xml.", apart)
-                : Localization.T("OptionsForm.SharedInfo", "Holds the installers and, when used, LiteDeploy\\modules, LiteDeploy\\catalogs, SIW and Tools.");
+                ? Localization.F("OptionsForm.SharedApart", "Installers, LiteDeploy\\modules, LiteDeploy\\catalogs, LiteDeploy\\hotfixes, SIW and Tools. {0} folder(s) set elsewhere in settings.xml.", apart)
+                : Localization.T("OptionsForm.SharedInfo", "Holds the installers and, when used, LiteDeploy\\modules, LiteDeploy\\catalogs, LiteDeploy\\hotfixes, SIW and Tools.");
         }
 
         private void sharedRootButton_Click(object sender, EventArgs e)

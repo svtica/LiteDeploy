@@ -5,6 +5,30 @@ All notable changes to LiteDeploy are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **Hotfixes** (*Tools > Hotfixes...*, and the menu of the checked computers): replaces files and writes or
+  deletes `HKLM` registry values on chosen computers, from a folder with a manifest (`LiteDeploy\hotfixes`
+  in the shared folder, or `SharedHotfixesFolder`). The SHA256 of the manifest and of each file, and the
+  publisher signature of program files, are checked before any change; services are stopped and restarted;
+  what is replaced is saved on the computer, put back when a step fails, and by *Undo...*. A file in use is
+  replaced at the next restart (never started by LiteDeploy). One more question before more than 5
+  computers when no computer has the hotfix yet. *New hotfix...* writes the manifest. See docs/hotfixes.md.
+- Update module `WindowsUpdate`: *Check* lists the Windows updates offered to the computer (KB numbers,
+  restart pending), *Update* installs them one at a time and never restarts. The source and the rules set
+  by policy are respected (WSUS, Intune, Windows Update). Drivers, new versions of Windows, optional
+  updates and Microsoft Defender definitions only when their parameter says `yes`; `ExcludeKB` leaves
+  out KB numbers; `MaxMinutes` limits the run.
+- Quick commands: search for Windows updates, reset Windows Update, update the Microsoft Store
+  applications, update the Defender signatures, synchronize the clock, test the domain trust, BitLocker
+  state, free disk space.
+- Menu *Repair Windows*, apart from the quick commands: check and repair with DISM and `sfc`, component
+  cleanup. A confirmation comes first; the logged-on users see a message at the start and at the end.
+- Modules: header line `# Timeout: <minutes>` (180 at most), a longer time limit for *Update* and
+  *Install* than the usual 15 minutes.
+
 ## [1.0.52] - 2026-12-29
 
 ### Added

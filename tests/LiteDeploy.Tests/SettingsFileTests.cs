@@ -57,7 +57,7 @@ namespace LiteDeploy.Tests
             XmlDocument doc = UserSettings.ToXml(new UserSettings { SharedRoot = @"\\server\share" });
             Assert.AreEqual(@"\\server\share", doc.DocumentElement["SharedRoot"].InnerText);
             Assert.AreEqual("", doc.DocumentElement["UpdateCacheShare"].InnerText);
-            foreach (String name in new[] { "CacheFolder", "ModulesFolder", "SiwSourceFolder", "PortableToolsFolder" })
+            foreach (String name in new[] { "CacheFolder", "ModulesFolder", "HotfixesFolder", "SiwSourceFolder", "PortableToolsFolder" })
                 Assert.IsNull(doc.DocumentElement[name], name);
             // An older settings.xml: the usual settings only, web check at start-up
             UserSettings old = (UserSettings)new XmlSerializer(typeof(UserSettings)).Deserialize(new StringReader("<LiteDeploySettings />"));

@@ -105,6 +105,7 @@ namespace LiteDeploy
         /// <summary>The installer cache: the shared folder itself.</summary>
         public const String Cache = "";
         public const String Modules = @"LiteDeploy\modules";
+        public const String Hotfixes = @"LiteDeploy\hotfixes";
         public const String Siw = "SIW";
         public const String Tools = "Tools";
 
@@ -131,6 +132,7 @@ namespace LiteDeploy
         {
             s.UpdateCacheShare = Apart(s.UpdateCacheShare, s.SharedRoot, Cache);
             s.SharedModulesFolder = Apart(s.SharedModulesFolder, s.SharedRoot, Modules);
+            s.SharedHotfixesFolder = Apart(s.SharedHotfixesFolder, s.SharedRoot, Hotfixes);
             s.SiwFolder = Apart(s.SiwFolder, s.SharedRoot, Siw);
             s.ToolsFolder = Apart(s.ToolsFolder, s.SharedRoot, Tools);
         }
@@ -139,7 +141,7 @@ namespace LiteDeploy
         public static int CountApart(UserSettings s)
         {
             int count = 0;
-            foreach (String own in new[] { s.UpdateCacheShare, s.SharedModulesFolder, s.SiwFolder, s.ToolsFolder })
+            foreach (String own in new[] { s.UpdateCacheShare, s.SharedModulesFolder, s.SharedHotfixesFolder, s.SiwFolder, s.ToolsFolder })
                 if (!String.IsNullOrWhiteSpace(own)) count++;
             return count;
         }

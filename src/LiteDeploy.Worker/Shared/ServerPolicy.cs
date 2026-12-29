@@ -60,7 +60,8 @@ namespace LiteDeploy
                 || string.Equals(command, UninstallPolicy.Command, StringComparison.OrdinalIgnoreCase)
                 || string.Equals(command, ProgramPolicy.UninstallCommand, StringComparison.OrdinalIgnoreCase)
                 || string.Equals(command, SiwPolicy.Command, StringComparison.OrdinalIgnoreCase)
-                || string.Equals(command, PortableToolPolicy.Command, StringComparison.OrdinalIgnoreCase);
+                || string.Equals(command, PortableToolPolicy.Command, StringComparison.OrdinalIgnoreCase)
+                || HotfixPolicy.ChangesComputer(command);
         }
 
         /// <summary>

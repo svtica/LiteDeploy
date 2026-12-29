@@ -225,6 +225,17 @@
     <Compile Include="Classes\CsvReport.cs" />
     <Compile Include="Classes\PortableToolReports.cs" />
     <Compile Include="Classes\RemoteRunProgress.cs" />
+    <Compile Include="Classes\HotfixLibrary.cs" />
+    <Compile Include="Classes\HotfixStateStore.cs" />
+    <Compile Include="Forms\HotfixesForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\NewHotfixForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\ComputerGrid.Hotfixes.cs">
+      <DependentUpon>ComputerGrid.cs</DependentUpon>
+    </Compile>
     <Compile Include="Forms\RemoteRunForm.cs">
       <SubType>Form</SubType>
     </Compile>
@@ -275,10 +286,13 @@
     <Compile Include="src\LiteDeploy.Worker\Shared\ProgramPolicy.cs" Link="Classes\Shared\ProgramPolicy.cs" />
     <Compile Include="src\LiteDeploy.Worker\Shared\ServerPolicy.cs" Link="Classes\Shared\ServerPolicy.cs" />
     <Compile Include="src\LiteDeploy.Worker\Shared\QuickCommands.cs" Link="Classes\Shared\QuickCommands.cs" />
+    <Compile Include="src\LiteDeploy.Worker\Shared\MaintenanceScripts.cs" Link="Classes\Shared\MaintenanceScripts.cs" />
     <Compile Include="src\LiteDeploy.Worker\Shared\CloseWarning.cs" Link="Classes\Shared\CloseWarning.cs" />
     <Compile Include="src\LiteDeploy.Worker\Shared\UserMessage.cs" Link="Classes\Shared\UserMessage.cs" />
     <Compile Include="src\LiteDeploy.Worker\Shared\SiwPolicy.cs" Link="Classes\Shared\SiwPolicy.cs" />
     <Compile Include="src\LiteDeploy.Worker\Shared\PortableToolPolicy.cs" Link="Classes\Shared\PortableToolPolicy.cs" />
+    <Compile Include="src\LiteDeploy.Worker\Shared\HotfixPolicy.cs" Link="Classes\Shared\HotfixPolicy.cs" />
+    <Compile Include="src\LiteDeploy.Worker\Shared\HotfixManifest.cs" Link="Classes\Shared\HotfixManifest.cs" />
     <!-- winget search in the package list editor -->
     <Compile Include="src\LiteDeploy.Worker\WingetClient.cs" Link="Classes\Shared\WingetClient.cs" />
     <Compile Include="src\LiteDeploy.Worker\WingetListParser.cs" Link="Classes\Shared\WingetListParser.cs" />

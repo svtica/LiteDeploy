@@ -128,6 +128,7 @@ namespace LiteDeploy.Tests
             UserSettings s = new UserSettings { SharedRoot = " " + Share + @"\ " };
             Assert.AreEqual(Share, s.CacheFolder);
             Assert.AreEqual(Share + @"\LiteDeploy\modules", s.ModulesFolder);
+            Assert.AreEqual(Share + @"\LiteDeploy\hotfixes", s.HotfixesFolder);
             Assert.AreEqual(Share + @"\SIW", s.SiwSourceFolder);
             Assert.AreEqual(Share + @"\Tools", s.PortableToolsFolder);
 
@@ -147,7 +148,8 @@ namespace LiteDeploy.Tests
                 UpdateCacheShare = Share,
                 SharedModulesFolder = Share + @"\Other\modules",
                 SiwFolder = Share.ToUpperInvariant() + @"\siw\",
-                ToolsFolder = Share + @"\Tools"
+                ToolsFolder = Share + @"\Tools",
+                SharedHotfixesFolder = Share + @"\litedeploy\Hotfixes"
             };
             SharedLayout.Migrate(s);
             Assert.AreEqual(Share, s.SharedRoot, "the cache becomes the shared folder");
@@ -155,6 +157,7 @@ namespace LiteDeploy.Tests
             Assert.AreEqual(Share + @"\Other\modules", s.SharedModulesFolder, "not at its place: kept");
             Assert.AreEqual("", s.SiwFolder);
             Assert.AreEqual("", s.ToolsFolder);
+            Assert.AreEqual("", s.SharedHotfixesFolder);
             Assert.AreEqual(Share, s.CacheFolder);
             Assert.AreEqual(Share + @"\SIW", s.SiwSourceFolder);
             Assert.AreEqual(1, SharedLayout.CountApart(s));

@@ -151,8 +151,9 @@ namespace LiteDeploy.Tests
         [TestMethod]
         public void QuickCommands_TableIsFixedAndValid()
         {
-            Assert.AreEqual(QuickCommands.All.Count, QuickCommands.All.Select(c => c.Id.ToLowerInvariant()).Distinct().Count(), "identifiers are unique");
-            foreach (QuickCommand c in QuickCommands.All)
+            List<QuickCommand> all = QuickCommands.All.Concat(QuickCommands.Repair).ToList();
+            Assert.AreEqual(all.Count, all.Select(c => c.Id.ToLowerInvariant()).Distinct().Count(), "identifiers are unique");
+            foreach (QuickCommand c in all)
             {
                 Assert.IsTrue(c.Steps.Count > 0, c.Id);
                 Assert.IsFalse(String.IsNullOrWhiteSpace(ComputerActions.QuickCommandText(c)), c.Id);
@@ -219,16 +220,32 @@ namespace LiteDeploy.Tests
             StringAssert.Contains(script, "gpupdate.exe /target:user /force");
             StringAssert.Contains(script, "-LogonType Interactive -RunLevel Limited");
             StringAssert.Contains(script, "Unregister-ScheduledTask");
-            Assert.IsTrue(QuickCommands.UserPolicyTimeoutSeconds < 4 * 60, "below the timeout of a step in the worker");
+            Assert.IsTrue(QuickCommands.UserPolicyTimeoutSeconds < QuickCommands.DefaultStepMinutes * 60, "below the timeout of a step in the worker");
         }
 
         [TestMethod]
         public void QuickCommands_UserPolicyScript_Parses()
         {
+            AssertParses(QuickCommands.UserPolicyScript);
+        }
+
+        [TestMethod]
+        public void MaintenanceScripts_Parse()
+        {
+            foreach (KeyValuePair<String, String> s in Scripts()) AssertParses(s.Value);
+        }
+
+        static Dictionary<String, String> Scripts()
+        {
+            return typeof(MaintenanceScripts).GetFields().Where(f => f.FieldType == typeof(String)).ToDictionary(f => f.Name, f => (String)f.GetValue(null));
+        }
+
+        static void AssertParses(String script)
+        {
             String exe = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), @"WindowsPowerShell\v1.0\powershell.exe");
             if (!File.Exists(exe)) Assert.Inconclusive("Windows PowerShell not found");
             String check = "$e = $null; [void][System.Management.Automation.Language.Parser]::ParseInput([Text.Encoding]::Unicode.GetString([Convert]::FromBase64String('"
-                + Convert.ToBase64String(Encoding.Unicode.GetBytes(QuickCommands.UserPolicyScript)) + "')), [ref]$null, [ref]$e); $e.Count";
+                + Convert.ToBase64String(Encoding.Unicode.GetBytes(script)) + "')), [ref]$null, [ref]$e); $e.Count";
             ProcessStartInfo psi = new ProcessStartInfo(exe, "-NoProfile -NonInteractive -EncodedCommand " + Convert.ToBase64String(Encoding.Unicode.GetBytes(check)))
             {
                 UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true
@@ -237,8 +254,63 @@ namespace LiteDeploy.Tests
             {
                 String output = p.StandardOutput.ReadToEnd().Trim();
                 p.WaitForExit();
-                Assert.AreEqual("0", output, "parse errors in the user policy script");
+                Assert.AreEqual("0", output, "parse errors in a script");
             }
+        }
+
+        [TestMethod]
+        public void MaintenanceScripts_AsciiEncodedAndUsed()
+        {
+            Dictionary<String, String> scripts = Scripts();
+            Assert.AreEqual(6, scripts.Count);
+            foreach (KeyValuePair<String, String> s in scripts)
+            {
+                Assert.IsTrue(s.Value.All(c => c < 0x80), s.Key + ": ASCII only");
+                StringAssert.Contains(s.Value, "exit ", s.Key);
+                QuickCommandStep step = QuickCommands.All.SelectMany(c => c.Steps).Single(x => x.FileName.EndsWith("powershell.exe") && Decode(x) == s.Value);
+                Assert.IsFalse(String.IsNullOrEmpty(step.Display), s.Key);
+                Assert.IsTrue(step.Arguments.Length < 30000, s.Key + ": length of a command line");
+            }
+            // The services stopped by the reset are started again whatever happens; nothing while an installation runs
+            StringAssert.Contains(MaintenanceScripts.WindowsUpdateReset, "finally {");
+            StringAssert.Contains(MaintenanceScripts.WindowsUpdateReset, "IsBusy");
+            Assert.IsFalse(MaintenanceScripts.FreeSpace.Contains("Recurse"), "never into the sub-folders of Temp (links made by a user)");
+            Assert.IsFalse(MaintenanceScripts.DomainTrust.Contains("Repair"), "tested, never repaired");
+        }
+
+        static String Decode(QuickCommandStep s)
+        {
+            return Encoding.Unicode.GetString(Convert.FromBase64String(s.Arguments.Substring(s.Arguments.LastIndexOf(' ') + 1)));
+        }
+
+        [TestMethod]
+        public void RepairCommands_ApartConfirmedAnnouncedAndLong()
+        {
+            Assert.AreEqual(3, QuickCommands.Repair.Count);
+            foreach (QuickCommand c in QuickCommands.Repair)
+            {
+                Assert.IsFalse(QuickCommands.All.Contains(c), c.Id + ": not in the quick commands menu");
+                Assert.IsTrue(c.Confirm && c.TellUsers, c.Id);
+                Assert.AreSame(c, QuickCommands.Find(c.Id), "the worker knows it");
+                Assert.IsTrue(c.Steps.All(s => s.ContinueOnFailure && s.TimeoutMinutes >= 60), c.Id);
+                Assert.IsTrue(c.TimeoutMinutes + 5 < 4 * 60, c.Id + ": within the limit of the scheduled task");
+            }
+            Assert.AreEqual("Dism.exe /Online /Cleanup-Image /ScanHealth /NoRestart & sfc.exe /verifyonly", QuickCommands.Find("repair-check").CommandText);
+            Assert.AreEqual("Dism.exe /Online /Cleanup-Image /RestoreHealth /NoRestart & sfc.exe /scannow", QuickCommands.Find("repair-windows").CommandText);
+            Assert.IsTrue(QuickCommands.Find("repair-check").Steps[0].IsSuccess(3010));
+            Assert.IsTrue(QuickCommands.Find("repair-check").Steps[1].UnicodeOutput, "sfc writes UTF-16");
+            Assert.IsTrue(QuickCommands.All.All(c => !c.TellUsers && c.Steps.All(s => s.TimeoutMinutes == QuickCommands.DefaultStepMinutes)));
+            foreach (bool french in new[] { true, false })
+                Assert.AreNotEqual(QuickCommands.UserText(false, french), QuickCommands.UserText(true, french));
+        }
+
+        [TestMethod]
+        public void RepairCommands_ProgressLinesLeftOut()
+        {
+            Assert.IsTrue(QuickCommands.IsProgressLine("[==========                 18.3%                          ] "));
+            Assert.IsTrue(QuickCommands.IsProgressLine("La v\u00e9rification 12\u00a0% est termin\u00e9e."));
+            Assert.IsFalse(QuickCommands.IsProgressLine("The restore operation completed successfully."));
+            Assert.IsFalse(QuickCommands.IsProgressLine("Image Version: 10.0.26200.1"));
         }
 
         [TestMethod]
