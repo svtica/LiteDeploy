@@ -5,7 +5,8 @@
 `modules/Tidy11.ps1` garde les postes Windows 11 libres de Copilot, de Recall et des autres
 fonctions grand public dont une organisation ne veut pas. Il reprend la configuration de référence
 du projet [Tidy11](https://github.com/svtica/Tidy11) (mêmes clés que ses préréglages et que sa
-remédiation Intune), vérifiée sur Windows 11 24H2 (build 26100), 25H2 (26200) et 26H1 (28000).
+remédiation Intune), vérifiée sur Windows 11 24H2 (build 26100), 25H2 (26200),
+26H2 (26300) et 26H1 (28000).
 
 La configuration est dans le module : rien à déposer dans le cache d'installateurs partagé, rien à
 télécharger. Comme tout module livré, il est signé avec la version de LiteDeploy et exécuté en
@@ -42,32 +43,35 @@ listes. La valeur `default` de la version 1.0.48 est encore lue comme `preset`.
 |---|---|---|---|---|
 | `Mode` | | | | `Apply` (par défaut) ou `Revert` (voir *Retour arrière*) |
 | `Preset` | | | | `Safe`, `Full` ou `AIOnly` |
-| `RemoveCopilotApp` | yes | yes | yes | Politique Microsoft `RemoveMicrosoftCopilotApp` (machine et usager) : désinstallation unique de l'application Copilot là où l'usager ne l'a pas installée lui-même et ne l'a pas lancée récemment (25H2 avec la mise à jour d'avril 2026, 26H1). Pro, Entreprise, Éducation |
+| `RemoveCopilotApp` | yes | yes | yes | Politique Microsoft `RemoveMicrosoftCopilotApp` (machine et usager) : désinstallation unique de l'application Copilot là où l'usager ne l'a pas installée lui-même et ne l'a pas lancée récemment (25H2 avec la mise à jour d'avril 2026, 26H1, 26H2). Pro, Entreprise, Éducation |
 | `PaintAI` | yes | yes | yes | Paint : Cocreator, Image Creator, remplissage et effacement génératifs, suppression de l'arrière-plan |
 | `NotepadAI` | yes | yes | yes | Bloc-notes : `WindowsNotepad\DisableAIFeatures` (Bloc-notes 11.2503 ou plus récent) |
-| `EdgeAI` | yes | yes | yes | Edge : `EdgeCopilotEnabled=0`, barre latérale, contexte de la page, Compose, recherche IA dans l'historique, thèmes IA, API d'IA intégrées, icône Microsoft 365 Copilot Chat |
+| `EdgeAI` | yes | yes | yes | Edge : `EdgeCopilotEnabled=0`, barre latérale, contexte de la page, Compose, recherche IA dans l'historique, thèmes IA, API d'IA intégrées, icône Microsoft 365 Copilot Chat, navigation avec Copilot, actions de Cowork |
 | `OfficeCopilot` | yes | yes | yes | Applications Microsoft 365 : politique machine `disablecopilot`, bascules par usager de Word, Excel, PowerPoint, OneNote et Outlook |
-| `Telemetry` | yes | yes | no | Niveau de télémétrie le plus bas de l'édition (0 Entreprise/Éducation, 1 Pro, 2 Famille), nom de l'appareil non transmis, `DiagTrack` et `dmwappushservice` désactivés, tâches Application Experience, Autochk, CEIP, DiskDiagnostic et Feedback désactivées, demandes de commentaires et suivi des lancements d'applications désactivés |
+| `Telemetry` | yes | yes | no | Niveau de télémétrie le plus bas de l'édition (0 Entreprise/Éducation, 1 Pro, 2 Famille), nom de l'appareil non transmis, `DiagTrack` et `dmwappushservice` désactivés, tâches Application Experience, Autochk, CEIP, DiskDiagnostic et Feedback désactivées, demandes de commentaires et suivi des lancements d'applications désactivés, inventaire des dépendances des applications désactivé (26H2) |
 | `ErrorReporting` | yes | yes | no | Rapport d'erreurs Windows désactivé (politique et tâches) |
-| `Ads` | yes | yes | no | Windows à la une (Spotlight), suggestions et applications installées en silence, contenu grand public et notifications de compte, identifiant de publicité, expériences personnalisées, recommandations du menu Démarrer |
+| `Ads` | yes | yes | no | Windows à la une (Spotlight), suggestions et applications installées en silence, contenu grand public et notifications de compte, identifiant de publicité, expériences personnalisées, recommandations du menu Démarrer, application Prise en main (26H2) |
 | `ActivityHistory` | yes | yes | no | Historique des activités ni recueilli ni envoyé |
 | `Location` | yes | yes | no | Services de localisation désactivés (`lfsvc` aussi). Le fuseau horaire automatique cesse de fonctionner |
-| `Widgets` | yes | yes | no | Widgets (actualités et intérêts) désactivés |
+| `Widgets` | yes | yes | no | Widgets (actualités et intérêts) désactivés, panneau et écran de verrouillage compris |
 | `WebSearch` | yes | yes | no | Aucun résultat ni suggestion Bing dans la recherche du menu Démarrer |
 | `ContextMenu` | yes | yes | no | Menu contextuel complet (classique) de l'Explorateur de fichiers, par usager |
 | `EdgeTweaks` | yes | yes | no | Edge : pas de pages de première exécution, pas de démarrage accéléré, pas d'exécution en arrière-plan |
 | `OfficeTelemetry` | yes | yes | no | Télémétrie des applications Microsoft 365 désactivée. Les expériences connectées (coédition, Designer...) sont conservées, contrairement à la GUI de Tidy11 |
 | `Xbox` | yes | yes | no | `XblAuthManager`, `XblGameSave`, `XboxNetApiSvc` désactivés. `XboxGipSvc` n'est pas touché : d'autres manettes et certains périphériques USB l'utilisent |
 | `GameDVR` | yes | yes | no | Enregistrement de la Game Bar désactivé (politique machine, réglages des usagers) |
+| `StartupDelay` | yes | yes | no | Applications de démarrage ouvertes dès l'ouverture de session : aucun délai, aucune attente que l'ordinateur soit au repos (`StartupDelayInMSec=0`, `WaitForIdleState=0`, par usager). Non documenté officiellement par Microsoft |
 | `RemoveAIPackages` | no | yes | no | Désinstalle `Microsoft.Copilot`, `Microsoft.Windows.Ai.Copilot.Provider`, `Microsoft.MicrosoftOfficeHub` (l'application Microsoft 365 Copilot) et désactive la fonctionnalité facultative `Recall` |
 | `RemoveConsumerApps` | no | yes | no | Désinstalle Bing Actualités, Bing Météo, Bing Search, Solitaire Collection, Clipchamp, Teams personnel (`MicrosoftTeams` ; Teams pour le travail, `MSTeams`, est conservé), Obtenir de l'aide, Astuces, Hub de commentaires, applications Xbox, Films et TV, Portail de réalité mixte, Skype, Cortana |
 | `ExtraPackages` | vide | vide | vide | Autres paquets à désinstaller (voir *Retrait de paquets*) ; ne suit pas le préréglage |
 
 Toujours appliqués, peu importe le préréglage : Windows Copilot (politique, bouton de la barre des
-tâches, *Ask Copilot* dans l'Explorateur), Recall (analyse des données, captures, exportation),
+tâches, *Ask Copilot* dans l'Explorateur), navigation intégrée et actions de Cowork de
+l'application de bureau Copilot (version 152 ou plus récente), Recall (analyse des données, captures, exportation),
 Click to Do, l'agent des Paramètres, les espaces de travail et connecteurs d'agents, locaux et
 distants (politiques à trois valeurs, `2` = désactivation forcée), l'accès des applications à l'IA
-générative et aux modèles d'IA du système, les données de saisie et d'écriture manuscrite.
+générative et aux modèles d'IA du système, l'écran de configuration de Microsoft 365 Copilot à
+l'ouverture de session (26H2), les données de saisie et d'écriture manuscrite.
 
 Non inclus (GUI de Tidy11 seulement) : blocage des comptes Microsoft, disposition de la barre des
 tâches, blocages par pare-feu, applications classiques.
@@ -113,8 +117,10 @@ tâches, blocages par pare-feu, applications classiques.
 
 - Microsoft documente les politiques de l'agent des Paramètres et des agents pour Entreprise et
   Éducation ; Pro peut les ignorer. Tous les autres réglages s'appliquent à Pro.
-- `RemoveMicrosoftCopilotApp` exige 25H2 avec la mise à jour d'avril 2026, ou 26H1 ; les builds
+- `RemoveMicrosoftCopilotApp` exige 25H2 avec la mise à jour d'avril 2026, 26H1 ou 26H2 ; les builds
   plus anciens l'ignorent (le réglage `RemoveAIPackages` retire quand même l'application).
+- 26H2 partage le code de 24H2 et 25H2 et s'active par un petit paquet d'activation ; ses nouvelles
+  politiques sont écrites sur tous les builds, les plus anciens les ignorent.
 - 26H1 n'est livré que sur les nouvelles plateformes matérielles ; les clés sont les mêmes qu'en
   24H2 et 25H2. Le message de *Check* donne le build et l'édition de chaque ordinateur.
 
